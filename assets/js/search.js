@@ -13,15 +13,16 @@
 	let currentQuery = '';
 	let isLoading = false;
 	let hasMore = true;
-	let loadingSentinel = null;
+	let requestId = 0;
 
-	const searchInput = document.getElementById('notas-search-input');
+	// The core Search block in the sidebar part; its form still works without JS.
+	const searchInput = document.querySelector('.notas-search input[type="search"]');
+	const searchForm = searchInput ? searchInput.form : null;
 	const postsContainer = document.getElementById('notas-posts-container');
-	const searchSpinner = document.querySelector('.notas-search-spinner');
 	const loadingIndicator = document.getElementById('notas-loading-indicator');
 	const endMessage = document.getElementById('notas-end-message');
 
-	if (!searchInput || !postsContainer) {
+	if (!searchInput || !postsContainer || !window.notasSearch) {
 		return;
 	}
 
@@ -29,24 +30,52 @@
 	searchInput.addEventListener('input', function(e) {
 		const searchQuery = e.target.value.trim();
 
-		// Clear previous timeout
 		if (searchTimeout) {
 			clearTimeout(searchTimeout);
 		}
 
-		// Debounce search by 300ms
 		searchTimeout = setTimeout(function() {
 			resetAndSearch(searchQuery);
-		}, 300);
+		}, 250);
 	});
+
+	// Search in place instead of loading the search results page
+	if (searchForm) {
+		searchForm.addEventListener('submit', function(e) {
+			e.preventDefault();
+			clearTimeout(searchTimeout);
+			resetAndSearch(searchInput.value.trim());
+		});
+	}
 
 	// Clear search on ESC key
 	searchInput.addEventListener('keydown', function(e) {
-		if (e.key === 'Escape') {
+		if (e.key === 'Escape' && searchInput.value) {
+			e.preventDefault();
 			searchInput.value = '';
 			resetAndSearch('');
 		}
 	});
+
+	// "/" jumps to search, as in most list apps
+	document.addEventListener('keydown', function(e) {
+		if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) {
+			return;
+		}
+		const target = e.target;
+		if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
+			return;
+		}
+		e.preventDefault();
+		searchInput.focus();
+		searchInput.select();
+	});
+
+	function setVisible(element, visible) {
+		if (element) {
+			element.classList.toggle('is-visible', visible);
+		}
+	}
 
 	/**
 	 * Reset state and perform new search
@@ -55,13 +84,34 @@
 		currentQuery = query;
 		currentOffset = 0;
 		hasMore = true;
-		postsContainer.innerHTML = '';
+		isLoading = false;
+		setVisible(endMessage, false);
+		performSearch(false);
+	}
 
-		if (endMessage) {
-			endMessage.style.display = 'none';
+	/**
+	 * Append a page of results, folding a repeated date group into the last one
+	 */
+	function appendGroups(html) {
+		const temp = document.createElement('div');
+		temp.innerHTML = html;
+
+		const lastGroup = postsContainer.querySelector('.notas-group:last-of-type');
+		const firstNew = temp.querySelector('.notas-group');
+
+		if (lastGroup && firstNew) {
+			const lastLabel = lastGroup.querySelector('.notas-group__label');
+			const newLabel = firstNew.querySelector('.notas-group__label');
+			if (lastLabel && newLabel && lastLabel.textContent === newLabel.textContent) {
+				const list = lastGroup.querySelector('.notas-group__list');
+				firstNew.querySelectorAll('.note-list-item').forEach(item => list.appendChild(item));
+				firstNew.remove();
+			}
 		}
 
-		performSearch(false);
+		while (temp.firstChild) {
+			postsContainer.appendChild(temp.firstChild);
+		}
 	}
 
 	/**
@@ -73,16 +123,15 @@
 		}
 
 		isLoading = true;
+		const thisRequest = ++requestId;
 
-		// Show appropriate spinner
-		if (!append && searchSpinner) {
-			searchSpinner.style.display = 'block';
-		}
-		if (append && loadingIndicator) {
-			loadingIndicator.style.display = 'block';
+		if (append) {
+			setVisible(loadingIndicator, true);
+		} else {
+			postsContainer.classList.add('is-loading');
+			postsContainer.setAttribute('aria-busy', 'true');
 		}
 
-		// Prepare AJAX request
 		const formData = new FormData();
 		formData.append('action', 'notas_search_posts');
 		formData.append('search', currentQuery);
@@ -90,7 +139,6 @@
 		formData.append('offset', currentOffset);
 		formData.append('per_page', 30);
 
-		// Send AJAX request
 		fetch(window.notasSearch.ajaxUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
@@ -98,30 +146,23 @@
 		})
 		.then(response => response.json())
 		.then(data => {
+			// A newer search started while this one was in flight
+			if (thisRequest !== requestId) {
+				return;
+			}
+
 			if (data.success) {
 				if (append) {
-					// Append new posts
-					const tempDiv = document.createElement('div');
-					tempDiv.innerHTML = data.data.html;
-					while (tempDiv.firstChild) {
-						postsContainer.appendChild(tempDiv.firstChild);
-					}
+					appendGroups(data.data.html);
 				} else {
-					// Replace all posts
 					postsContainer.innerHTML = data.data.html;
 				}
 
-				// Update state
 				currentOffset = data.data.loaded;
 				hasMore = data.data.has_more;
 
-				// Re-attach click handlers for new post items
-				attachPostClickHandlers();
-
-				// Show/hide end message
-				if (!hasMore && endMessage) {
-					endMessage.style.display = 'block';
-				}
+				// Only say "that's every note" when there was a list to scroll through
+				setVisible(endMessage, !hasMore && currentOffset > 30);
 			} else {
 				console.error('Search error:', data.data);
 			}
@@ -130,15 +171,13 @@
 			console.error('AJAX error:', error);
 		})
 		.finally(() => {
+			if (thisRequest !== requestId) {
+				return;
+			}
 			isLoading = false;
-
-			// Hide spinners
-			if (searchSpinner) {
-				searchSpinner.style.display = 'none';
-			}
-			if (loadingIndicator) {
-				loadingIndicator.style.display = 'none';
-			}
+			postsContainer.classList.remove('is-loading');
+			postsContainer.removeAttribute('aria-busy');
+			setVisible(loadingIndicator, false);
 		});
 	}
 
@@ -146,82 +185,47 @@
 	 * Setup intersection observer for infinite scroll
 	 */
 	function setupInfiniteScroll() {
-		// Create a sentinel element at the bottom of the container
-		loadingSentinel = document.createElement('div');
-		loadingSentinel.id = 'notas-scroll-sentinel';
-		loadingSentinel.style.height = '1px';
-		postsContainer.parentElement.appendChild(loadingSentinel);
+		const sentinel = document.createElement('div');
+		sentinel.id = 'notas-scroll-sentinel';
+		sentinel.style.height = '1px';
+		postsContainer.after(sentinel);
 
-		// Get the scrolling container (the left column)
-		const scrollContainer = postsContainer.closest('.wp-block-column');
+		// The sidebar column is the scrolling container
+		const scrollContainer = postsContainer.closest('.notas-sidebar');
 		if (!scrollContainer) {
-			console.error('Could not find scroll container');
 			return;
 		}
 
-		// Intersection observer options
-		const options = {
-			root: scrollContainer,
-			rootMargin: '200px', // Trigger 200px before reaching the bottom
-			threshold: 0
-		};
-
-		// Create observer
 		const observer = new IntersectionObserver(function(entries) {
 			entries.forEach(entry => {
 				if (entry.isIntersecting && !isLoading && hasMore) {
 					performSearch(true);
 				}
 			});
-		}, options);
+		}, {
+			root: scrollContainer,
+			rootMargin: '200px',
+			threshold: 0
+		});
 
-		// Observe the sentinel
-		observer.observe(loadingSentinel);
+		observer.observe(sentinel);
 	}
 
 	/**
 	 * Get current post ID from body class
 	 */
 	function getCurrentPostId() {
-		const body = document.body;
-		const classList = Array.from(body.classList);
-
-		for (let className of classList) {
-			if (className.startsWith('current-post-')) {
-				return className.replace('current-post-', '');
-			}
-		}
-
-		return 0;
+		const match = document.body.className.match(/(?:^|\s)current-post-(\d+)/);
+		return match ? match[1] : 0;
 	}
 
-	/**
-	 * Attach click handlers to post items for highlighting
-	 */
-	function attachPostClickHandlers() {
-		const postItems = postsContainer.querySelectorAll('.note-list-item');
-
-		postItems.forEach(item => {
-			const link = item.querySelector('a');
-			if (link) {
-				// Remove any existing listeners by cloning
-				const newLink = link.cloneNode(true);
-				link.parentNode.replaceChild(newLink, link);
-
-				newLink.addEventListener('click', function() {
-					// Remove current class from all items
-					postItems.forEach(i => i.classList.remove('is-current-post'));
-
-					// Add current class to clicked item
-					item.classList.add('is-current-post');
-				});
-			}
-		});
+	// The first page is rendered on the server; only fetch if it wasn't
+	if (postsContainer.dataset.loaded) {
+		currentOffset = parseInt(postsContainer.dataset.loaded, 10) || 0;
+		hasMore = postsContainer.dataset.hasMore === 'true';
+	} else {
+		resetAndSearch('');
 	}
 
-	// Initial load
-	resetAndSearch('');
-
-	// Setup infinite scroll
 	setupInfiniteScroll();
 })();

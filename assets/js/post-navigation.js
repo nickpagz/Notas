@@ -1,7 +1,9 @@
 /**
  * Notas Theme - AJAX Post Navigation
  *
- * Handles loading posts without full page refresh
+ * Handles loading posts without full page refresh. Each note is fetched as
+ * its normal page and the reader column is swapped in, so the block templates
+ * stay the single source of truth for how a note looks.
  *
  * @package Notas
  */
@@ -9,168 +11,180 @@
 (function() {
 	'use strict';
 
-	// DOM elements
-	// First column is the sidebar, second column is the content
-	const columns = document.querySelectorAll('.wp-block-columns > .wp-block-column');
-	const sidebar = columns[0];
-	const postContentColumn = columns[1];
+	const sidebar = document.querySelector('.notas-sidebar');
+	const reader = document.querySelector('.notas-reader');
 
-	if (!postContentColumn || !sidebar) {
+	if (!sidebar || !reader || !window.fetch || !window.DOMParser) {
 		return;
 	}
 
+	const mobile = window.matchMedia('(max-width: 781px)');
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	let controller = null;
+
 	/**
-	 * Update the current post highlight in the sidebar
+	 * Compare two URLs by path and query, ignoring hash and trailing slash
 	 */
-	function updateSidebarHighlight(postId) {
-		// Remove all existing highlights
-		const allItems = sidebar.querySelectorAll('.note-list-item');
-		allItems.forEach(item => {
-			item.classList.remove('is-current-post');
+	function isSameUrl(a, b) {
+		const urlA = new URL(a, window.location.href);
+		const urlB = new URL(b, window.location.href);
+		const path = url => url.pathname.replace(/\/+$/, '') + url.search;
+		return urlA.origin === urlB.origin && path(urlA) === path(urlB);
+	}
+
+	/**
+	 * Update the current post highlight in the sidebar, by URL or by post ID
+	 */
+	function updateSidebarHighlight(url, postId) {
+		sidebar.querySelectorAll('.note-list-item').forEach(item => {
+			const link = item.querySelector('a');
+			const isCurrent = postId ?
+				item.dataset.postId === String(postId) :
+				Boolean(url && link && isSameUrl(link.href, url));
+			item.classList.toggle('is-current-post', isCurrent);
+			if (link) {
+				if (isCurrent) {
+					link.setAttribute('aria-current', 'page');
+				} else {
+					link.removeAttribute('aria-current');
+				}
+			}
 		});
-
-		// Add highlight to the current post
-		const currentItem = sidebar.querySelector(`a[href*="/?p=${postId}"]`)?.closest('.note-list-item') ||
-		                     sidebar.querySelector(`a[href*="/20"]`)?.closest('.note-list-item');
-
-		if (currentItem) {
-			currentItem.classList.add('is-current-post');
-		}
 	}
 
 	/**
-	 * Extract post ID from URL
+	 * The note in the reader, from the body class set in functions.php
 	 */
-	function getPostIdFromUrl(url) {
-		// Try to get post ID from URL parameter
-		const urlObj = new URL(url);
-		const pParam = urlObj.searchParams.get('p');
-		if (pParam) {
-			return parseInt(pParam, 10);
-		}
-
-		// Try to get post from slug (parse WordPress REST API)
-		return null;
+	function getCurrentPostId() {
+		const match = document.body.className.match(/(?:^|\s)current-post-(\d+)/);
+		return match ? match[1] : null;
 	}
 
 	/**
-	 * Load post content via REST API
+	 * Bring over styles the fetched page needs: block stylesheets that load
+	 * per block, and the generated layout/support CSS for its blocks.
 	 */
-	async function loadPost(postUrl, postLink) {
-		try {
-			// Show loading state
-			postContentColumn.style.opacity = '0.5';
-			postContentColumn.style.pointerEvents = 'none';
+	function syncStyles(doc) {
+		// Keep WordPress's cascade order: block styles before global styles,
+		// and each updated style right after the one it extends.
+		const globalStyles = document.getElementById('global-styles-inline-css');
 
-			// Extract post ID or slug from URL
-			const postId = getPostIdFromUrl(postUrl);
+		doc.querySelectorAll('link[rel="stylesheet"][id], style[id]').forEach(node => {
+			const existing = document.getElementById(node.id);
 
-			// Fetch the post data
-			let apiUrl;
-			if (postId) {
-				apiUrl = `/wp-json/wp/v2/posts/${postId}`;
-			} else {
-				// Get slug from URL path
-				const pathParts = new URL(postUrl).pathname.split('/').filter(Boolean);
-				const slug = pathParts[pathParts.length - 1];
-				apiUrl = `/wp-json/wp/v2/posts?slug=${slug}`;
+			if (!existing) {
+				const copy = node.cloneNode(true);
+				if (globalStyles && /^wp-block-/.test(node.id)) {
+					globalStyles.before(copy);
+				} else {
+					document.head.appendChild(copy);
+				}
+				return;
 			}
 
-			const response = await fetch(apiUrl);
+			if (node.tagName === 'STYLE' && existing.textContent !== node.textContent) {
+				const mirrorId = node.id + '-notas';
+				let mirror = document.getElementById(mirrorId);
+				if (!mirror) {
+					mirror = document.createElement('style');
+					mirror.id = mirrorId;
+					existing.after(mirror);
+				}
+				mirror.textContent = node.textContent;
+			}
+		});
+	}
+
+	/**
+	 * Load a note's page and swap its reader column in
+	 */
+	async function loadPost(postUrl, { push = true } = {}) {
+		if (controller) {
+			controller.abort();
+		}
+		controller = new AbortController();
+
+		reader.classList.add('is-loading');
+		reader.setAttribute('aria-busy', 'true');
+		updateSidebarHighlight(postUrl);
+
+		try {
+			const response = await fetch(postUrl, {
+				credentials: 'same-origin',
+				signal: controller.signal
+			});
 
 			if (!response.ok) {
 				throw new Error('Failed to load post');
 			}
 
-			const data = await response.json();
-			const post = Array.isArray(data) ? data[0] : data;
+			const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+			const nextReader = doc.querySelector('.notas-reader');
 
-			if (!post) {
+			if (!nextReader) {
 				throw new Error('Post not found');
 			}
 
-			// Build the new content HTML matching single.html template structure exactly
-			const contentHtml = `
-				<!-- Back Link (visible only on mobile) -->
-				<p class="mobile-back-link" style="margin-bottom:var(--wp--preset--spacing--40);font-size:var(--wp--preset--font-size--medium)"><a href="/">← Notes</a></p>
+			syncStyles(doc);
+			reader.innerHTML = nextReader.innerHTML;
+			document.title = doc.title;
+			document.body.className = doc.body.className;
 
-				<!-- Post Date -->
-				<div class="wp-block-post-date has-text-color has-secondary-color has-small-font-size"><time datetime="${post.date}">${new Date(post.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time></div>
-
-				<div style="height:var(--wp--preset--spacing--30)" aria-hidden="true" class="wp-block-spacer"></div>
-
-				<!-- Post Title -->
-				<h1 style="font-weight:700;" class="wp-block-post-title has-x-large-font-size">${post.title.rendered}</h1>
-
-				<div style="height:var(--wp--preset--spacing--40)" aria-hidden="true" class="wp-block-spacer"></div>
-
-				<!-- Post Content -->
-				<div class="entry-content wp-block-post-content has-global-padding is-layout-constrained wp-block-post-content-is-layout-constrained">
-${post.content.rendered}
-				</div>
-			`;
-
-			// Update the content
-			postContentColumn.innerHTML = contentHtml;
-
-			// Scroll content column to top
-			postContentColumn.scrollTop = 0;
-
-			// Save current sidebar scroll position before navigating
-			const currentScrollPosition = sidebar.scrollTop;
-
-			// Update browser URL without page reload
-			history.pushState({
-				postId: post.id,
-				sidebarScrollPosition: currentScrollPosition
-			}, post.title.rendered, postUrl);
-
-			// Update document title
-			document.title = post.title.rendered + ' - ' + document.title.split(' - ').slice(-1)[0];
-
-			// Update sidebar highlight
-			updateSidebarHighlight(post.id);
-
-			// Update body class for CSS targeting
-			document.body.className = document.body.className.replace(/current-post-\d+/, '');
-			document.body.classList.add(`current-post-${post.id}`);
-
-			// Ensure body has 'single' class
-			if (!document.body.classList.contains('single')) {
-				document.body.classList.add('single');
+			if (push) {
+				history.pushState({ notas: true }, '', response.url || postUrl);
 			}
 
-			// Remove loading state
-			postContentColumn.style.opacity = '1';
-			postContentColumn.style.pointerEvents = 'auto';
+			reader.scrollTop = 0;
+			updateSidebarHighlight(window.location.href, getCurrentPostId());
 
+			if (!reduceMotion.matches) {
+				reader.classList.remove('is-entering');
+				void reader.offsetWidth;
+				reader.classList.add('is-entering');
+			}
+
+			// On phones the list slides away, so move focus to the note
+			if (mobile.matches && !document.body.classList.contains('home')) {
+				const heading = reader.querySelector('h1');
+				if (heading) {
+					heading.setAttribute('tabindex', '-1');
+					heading.focus({ preventScroll: true });
+				}
+			}
 		} catch (error) {
+			if (error.name === 'AbortError') {
+				return;
+			}
 			console.error('Error loading post:', error);
 
 			// Fallback to normal navigation
 			window.location.href = postUrl;
+			return;
 		}
+
+		reader.classList.remove('is-loading');
+		reader.removeAttribute('aria-busy');
 	}
 
 	/**
 	 * Handle clicks on post links in sidebar
 	 */
 	function handlePostLinkClick(event) {
-		// Check if clicked element is or is within a post link
 		const postLink = event.target.closest('.note-list-item a');
 
-		if (!postLink) {
+		// Let modified clicks open a new tab as usual
+		if (!postLink || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
 			return;
 		}
 
-		// Prevent default navigation
 		event.preventDefault();
 
-		// Get the post URL
-		const postUrl = postLink.href;
+		if (isSameUrl(postLink.href, window.location.href)) {
+			document.body.classList.add('single');
+			return;
+		}
 
-		// Load the post via AJAX
-		loadPost(postUrl, postLink);
+		loadPost(postLink.href);
 	}
 
 	/**
@@ -184,54 +198,25 @@ ${post.content.rendered}
 		}
 
 		event.preventDefault();
-		navigateToHome();
-	}
 
-	/**
-	 * Navigate to home view (posts list)
-	 */
-	function navigateToHome() {
-		// Remove 'single' and 'page' classes from body
-		document.body.classList.remove('single');
-		document.body.classList.remove('page');
+		// Return focus to the note we came from, then slide back to the list
+		// straight away; the home page loads behind it
+		const current = sidebar.querySelector('.note-list-item.is-current-post a');
+		if (current) {
+			current.focus({ preventScroll: true });
+		}
 
-		// Restore previous scroll position if available
-		const savedScrollPosition = history.state?.sidebarScrollPosition || 0;
-
-		// Update browser URL
-		history.pushState({
-			home: true,
-			sidebarScrollPosition: savedScrollPosition
-		}, document.title.split(' - ').slice(-1)[0], '/');
-
-		// Update document title
-		const siteName = document.title.split(' - ').slice(-1)[0];
-		document.title = siteName;
-
-		// Clear current post highlight
-		const allItems = sidebar.querySelectorAll('.note-list-item');
-		allItems.forEach(item => {
-			item.classList.remove('is-current-post');
-		});
-
-		// Restore scroll position
-		sidebar.scrollTop = savedScrollPosition;
+		document.body.classList.remove('single', 'page', 'archive', 'search', 'error404');
+		document.body.classList.add('home');
+		loadPost(backLink.href);
 	}
 
 	/**
 	 * Handle browser back/forward buttons
 	 */
 	function handlePopState(event) {
-		if (event.state && event.state.postId) {
-			// Load the post from the state
-			const postUrl = window.location.href;
-			loadPost(postUrl);
-		} else if (event.state && event.state.home) {
-			// Navigate to home without reload
-			navigateToHome();
-		} else {
-			// Reload the page if no state
-			window.location.reload();
+		if (event.state && event.state.notas) {
+			loadPost(window.location.href, { push: false });
 		}
 	}
 
@@ -239,25 +224,19 @@ ${post.content.rendered}
 	 * Initialize
 	 */
 	function init() {
-		// Add click listener to sidebar
 		sidebar.addEventListener('click', handlePostLinkClick);
-
-		// Add click listener to content column for back link
-		postContentColumn.addEventListener('click', handleBackLinkClick);
-
-		// Handle browser back/forward buttons
+		reader.addEventListener('click', handleBackLinkClick);
+		reader.addEventListener('animationend', event => {
+			// The note's entrance animation has finished
+			if (event.animationName === 'notas-enter') {
+				reader.classList.remove('is-entering');
+			}
+		});
 		window.addEventListener('popstate', handlePopState);
 
-		// Save initial state
-		if (window.location.pathname !== '/') {
-			const postId = getPostIdFromUrl(window.location.href);
-			if (postId) {
-				history.replaceState({ postId: postId }, document.title, window.location.href);
-			}
-		}
+		history.replaceState({ notas: true }, '', window.location.href);
 	}
 
-	// Run on DOM ready
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', init);
 	} else {
