@@ -3,10 +3,17 @@
 	"apiVersion": 3,
 	"name": "notas/checklist",
 	"title": "Checklist",
+	"version": "2.0.1",
 	"category": "text",
 	"icon": "yes-alt",
 	"description": "A list of to-dos. Anyone who can edit the note can tick items off right on the site.",
-	"keywords": [ "todo", "to-do", "task", "checkbox", "checklist" ],
+	"keywords": [
+		"todo",
+		"to-do",
+		"task",
+		"checkbox",
+		"checklist"
+	],
 	"textdomain": "notas",
 	"supports": {
 		"html": false,

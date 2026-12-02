@@ -21,6 +21,31 @@
 	font-size: var(--wp--preset--font-size--small);
 }
 
+.notas-edit-bar[hidden] {
+	display: none;
+}
+
+/* While the editor loads for the first time */
+.notas-edit-bar .notas-edit-bar__button.is-busy {
+	animation: notas-editor-loading 0.9s ease-in-out infinite alternate;
+	pointer-events: none;
+}
+
+@keyframes notas-editor-loading {
+	to {
+		opacity: 0.35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.notas-edit-bar .notas-edit-bar__button.is-busy {
+		animation: none;
+		opacity: 0.5;
+	}
+
+}
+
 .notas-edit-bar.is-editing {
 	padding: 4px 4px 4px 12px;
 	border: 1px solid var(--wp--preset--color--border);

@@ -18,13 +18,23 @@
 					<p class="mobile-back-link"><a href="/">Notes</a></p>
 					<!-- /wp:paragraph -->
 
-					<!-- wp:post-date {"textAlign":"center","format":"l, F jS, Y"} /-->
+					<!-- wp:post-date {"textAlign":"center","format":"l, F jS, Y","displayType":"modified","className":"notas-last-edited"} /-->
 
 					<!-- wp:post-title {"level":1,"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"}}}} /-->
 
 					<!-- wp:post-content {"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"}}},"layout":{"type":"default"}} /-->
 
 					<!-- wp:post-terms {"term":"post_tag","separator":" ","className":"notas-tags","style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} /-->
+
+					<!-- wp:group {"className":"notas-published","textColor":"secondary","fontSize":"small","style":{"spacing":{"margin":{"top":"var:preset|spacing|50"},"blockGap":"0.3em"}},"layout":{"type":"flex","flexWrap":"wrap"}} -->
+					<div class="wp-block-group notas-published has-secondary-color has-text-color has-small-font-size" style="margin-top:var(--wp--preset--spacing--50)">
+						<!-- wp:paragraph -->
+						<p>Originally published</p>
+						<!-- /wp:paragraph -->
+
+						<!-- wp:post-date {"format":"F jS, Y"} /-->
+					</div>
+					<!-- /wp:group -->
 				<!-- /wp:post-template -->
 			</div>
 			<!-- /wp:query -->

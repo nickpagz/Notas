@@ -2,10 +2,10 @@
  * Notas Theme - Front-end editing
  *
  * Edit the note in the reading pane with core's block editor, in place.
- * Modelled on Taha Paksu's Frontend Block Editor. Only loaded for users who
- * can edit posts (see inc/front-editor.php). Plain script, no build step.
+ * Modelled on Taha Paksu's Frontend Block Editor. Loaded on demand by
+ * front-editor-loader.js the first time Edit is pressed (see
+ * inc/front-editor.php). Plain script, no build step.
  *
- * - Edit shows on notes the user can edit (body class notas-can-edit).
  * - Saves 1.5s after you stop typing; Done saves once more for a revision.
  * - Before each save it checks the note hasn't changed elsewhere.
  * - Exposes window.notasEditor so AJAX navigation can save before leaving.
@@ -51,23 +51,6 @@
 		}
 	}
 
-	function loadEditorStyles() {
-		Object.entries(config.editorStyles || {}).forEach(([handle, url]) => {
-			const id = 'notas-editor-style-' + handle;
-			if (!document.getElementById(id)) {
-				const link = document.createElement('link');
-				link.id = id;
-				link.rel = 'stylesheet';
-				link.href = url;
-				document.head.appendChild(link);
-			}
-		});
-	}
-
-	function removeEditorStyles() {
-		document.querySelectorAll('[id^="notas-editor-style-"]').forEach(node => node.remove());
-	}
-
 	/* ---------- Which note is in the reader ---------- */
 
 	function currentNote() {
@@ -80,10 +63,6 @@
 			id: parseInt(match[1], 10),
 			base: body.classList.contains('page') ? 'pages' : 'posts'
 		};
-	}
-
-	function canEditCurrent() {
-		return document.body.classList.contains('notas-can-edit') && Boolean(currentNote());
 	}
 
 	function readerParts() {
@@ -104,7 +83,6 @@
 		return el('svg', { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false }, path);
 	}
 
-	const pencilIcon = icon(el('path', { d: 'M14.5 5.5l4 4M4 20l1-5L15.5 4.5a1.4 1.4 0 0 1 2 0l2 2a1.4 1.4 0 0 1 0 2L9 19z' }));
 	const settingsIcon = icon([
 		el('rect', { key: 'r', x: 3, y: 4.5, width: 18, height: 15, rx: 2.5 }),
 		el('path', { key: 'p', d: 'M14.5 4.5v15' })
@@ -289,7 +267,9 @@
 					titleEl.removeEventListener('input', onTitleInput);
 					titleEl.removeEventListener('keydown', onTitleKey);
 				}
-				if (!parts.content.querySelector('.notas-editor-canvas')) {
+				// Nothing changed: put the note back as it was. (After an edit, Done
+				// reloads the saved note, or navigation replaces the reader.)
+				if (!editedThisSession.current) {
 					parts.content.innerHTML = original;
 				}
 			};
@@ -392,7 +372,7 @@
 		);
 	}
 
-	/* ---------- Toolbar: Edit, status, Settings, Done ---------- */
+	/* ---------- Editing bar: status, Settings, Done ---------- */
 
 	const STATUS_TEXT = {
 		loading: __('Opening…', 'notas'),
@@ -404,8 +384,7 @@
 		'load-error': __('Couldn’t open this note', 'notas')
 	};
 
-	function App() {
-		const [canEdit, setCanEdit] = useState(canEditCurrent());
+	function App({ onReady }) {
 		const [session, setSession] = useState(null);
 		const [status, setStatus] = useState('saved');
 		const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -413,13 +392,6 @@
 		const controllerRef = useRef(null);
 		const sessionRef = useRef(null);
 		sessionRef.current = session;
-
-		// Body classes change when another note loads
-		useEffect(() => {
-			const observer = new MutationObserver(() => setCanEdit(canEditCurrent()));
-			observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-			return () => observer.disconnect();
-		}, []);
 
 		useEffect(() => {
 			root.classList.toggle('notas-is-editing', Boolean(session));
@@ -432,8 +404,10 @@
 			if (!note || !parts || !parts.content) {
 				return;
 			}
+			if (sessionRef.current) {
+				return;
+			}
 			prepareBlocks();
-			loadEditorStyles();
 			setStatus('loading');
 			setSession({ note, parts, key: Date.now() });
 		}, []);
@@ -442,7 +416,6 @@
 			sessionRef.current = null;
 			setSession(null);
 			setInspectorOpen(false);
-			removeEditorStyles();
 		}, []);
 
 		// Save, close the editor, and optionally show the saved note
@@ -471,6 +444,11 @@
 				await controller.save({ force: true }).catch(() => {});
 			}
 		}, []);
+
+		// The loader starts editing once this is ready
+		useEffect(() => {
+			onReady({ start });
+		}, [onReady, start]);
 
 		// For AJAX navigation and the browser
 		useEffect(() => {
@@ -503,18 +481,7 @@
 		}, [finish]);
 
 		if (!session) {
-			if (!canEdit) {
-				return null;
-			}
-			return el('div', { className: 'notas-edit-bar' },
-				el(Button, {
-					className: 'notas-edit-bar__button',
-					onClick: start,
-					icon: pencilIcon,
-					label: __('Edit note', 'notas'),
-					showTooltip: true
-				})
-			);
+			return null;
 		}
 
 		let actions;
@@ -566,19 +533,11 @@
 		);
 	}
 
-	function boot() {
-		if (!document.querySelector('.notas-reader')) {
-			return;
-		}
+	// Mount once; the loader waits on this promise, then calls start()
+	window.notasFrontEditorReady = new Promise(resolve => {
 		const container = document.createElement('div');
 		container.className = 'notas-front-editor';
 		document.body.appendChild(container);
-		createRoot(container).render(el(App));
-	}
-
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', boot);
-	} else {
-		boot();
-	}
+		createRoot(container).render(el(App, { onReady: resolve }));
+	});
 })();

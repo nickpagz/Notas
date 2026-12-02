@@ -290,6 +290,31 @@ if ( ! function_exists( 'notas_highlight_term' ) ) :
 	}
 endif;
 
+// Top-of-note date: last edited, or the published date if the note was never edited.
+// (The modified-date Date block renders nothing until a note is edited after publishing.)
+if ( ! function_exists( 'notas_last_edited_date_fallback' ) ) :
+	function notas_last_edited_date_fallback( $block_content, $block, $instance ) {
+		if ( '' !== trim( $block_content ) || false === strpos( $block['attrs']['className'] ?? '', 'notas-last-edited' ) ) {
+			return $block_content;
+		}
+		$attrs = $block['attrs'];
+		unset( $attrs['displayType'] );
+		$attrs['className'] = trim( str_replace( 'notas-last-edited', '', $attrs['className'] ) );
+
+		return ( new WP_Block(
+			array(
+				'blockName'    => 'core/post-date',
+				'attrs'        => $attrs,
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			),
+			$instance->context
+		) )->render();
+	}
+endif;
+add_filter( 'render_block_core/post-date', 'notas_last_edited_date_fallback', 10, 3 );
+
 // Render the first page of the note list into the sidebar's list group, so it shows before JS runs
 if ( ! function_exists( 'notas_render_note_list_block' ) ) :
 	function notas_render_note_list_block( $block_content, $block ) {

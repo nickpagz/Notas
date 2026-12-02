@@ -61,24 +61,26 @@
 	cursor: default;
 }
 
-/* The tick, drawn in the page colour so it reads in light and dark */
+/*
+ * The tick: a short left arm and a longer right arm with rounded ends, as in
+ * Notes, centred in the circle. Drawn as a mask in the page colour so it
+ * reads in light and dark.
+ */
 .wp-block-notas-checklist-item__mark {
 	position: absolute;
-	top: 22%;
-	left: 36%;
-	width: 26%;
-	height: 44%;
-	border-right: 2px solid var(--wp--preset--color--base, #fff);
-	border-bottom: 2px solid var(--wp--preset--color--base, #fff);
+	inset: 0;
+	background: var(--wp--preset--color--base, #fff);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.9 12.3l3.2 3.2 7-7.3' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.9 12.3l3.2 3.2 7-7.3' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 	opacity: 0;
 	pointer-events: none;
-	transform: rotate(45deg) scale(0.6);
+	transform: scale(0.6);
 	transition: opacity 0.12s ease, transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .wp-block-notas-checklist-item__box:checked + .wp-block-notas-checklist-item__mark {
 	opacity: 1;
-	transform: rotate(45deg) scale(1);
+	transform: scale(1);
 }
 
 .wp-block-notas-checklist-item__text {
