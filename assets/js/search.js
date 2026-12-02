@@ -228,4 +228,9 @@
 	}
 
 	setupInfiniteScroll();
+
+	// Lets the front-end editor refresh the list after a note changes
+	window.notasNoteList = {
+		refresh: () => resetAndSearch(currentQuery)
+	};
 })();

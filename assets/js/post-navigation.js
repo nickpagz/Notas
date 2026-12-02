@@ -99,6 +99,15 @@
 	 * Load a note's page and swap its reader column in
 	 */
 	async function loadPost(postUrl, { push = true } = {}) {
+		// Save and close the front-end editor first; stay put if saving fails
+		if (window.notasEditor && window.notasEditor.isEditing()) {
+			try {
+				await window.notasEditor.finish({ reload: false });
+			} catch (error) {
+				return;
+			}
+		}
+
 		if (controller) {
 			controller.abort();
 		}
@@ -235,6 +244,9 @@
 		window.addEventListener('popstate', handlePopState);
 
 		history.replaceState({ notas: true }, '', window.location.href);
+
+		// Lets the front-end editor show the saved note when you press Done
+		window.notasNavigation = { load: loadPost };
 	}
 
 	if (document.readyState === 'loading') {
