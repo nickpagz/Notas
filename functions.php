@@ -13,6 +13,8 @@ if ( ! function_exists( 'notas_setup' ) ) :
 endif;
 add_action( 'after_setup_theme', 'notas_setup' );
 
+require_once get_theme_file_path( 'inc/checklist.php' );
+
 // Register custom block pattern category
 if ( ! function_exists( 'notas_register_patterns' ) ) :
 	function notas_register_patterns() {

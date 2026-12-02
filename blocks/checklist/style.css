@@ -1,0 +1,110 @@
+/**
+ * Checklist block: round checkboxes like Notes, front end and editor.
+ */
+
+.wp-block-notas-checklist {
+	padding-left: 0;
+	list-style: none;
+}
+
+.wp-block-notas-checklist-item {
+	display: flex;
+	gap: 0.6em;
+	align-items: flex-start;
+	margin: 0.3em 0;
+	padding: 0;
+}
+
+.wp-block-notas-checklist-item::marker {
+	content: none;
+}
+
+.wp-block-notas-checklist-item__check {
+	position: relative;
+	flex: none;
+	width: 1.15em;
+	height: 1.15em;
+	/* Centre the circle on the first line of text */
+	margin-top: calc((1lh - 1.15em) / 2);
+}
+
+.wp-block-notas-checklist-item__box {
+	appearance: none;
+	-webkit-appearance: none;
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	border: 1.5px solid var(--wp--preset--color--secondary, #6e6e73);
+	border-radius: 50%;
+	background: transparent;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.wp-block-notas-checklist-item__box:hover:not(:disabled) {
+	border-color: var(--wp--preset--color--accent, #9a6700);
+}
+
+.wp-block-notas-checklist-item__box:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent, #9a6700);
+	outline-offset: 2px;
+}
+
+.wp-block-notas-checklist-item__box:checked {
+	border-color: var(--wp--preset--color--accent, #9a6700);
+	background: var(--wp--preset--color--accent, #9a6700);
+}
+
+.wp-block-notas-checklist-item__box:disabled {
+	cursor: default;
+}
+
+/* The tick, drawn in the page colour so it reads in light and dark */
+.wp-block-notas-checklist-item__mark {
+	position: absolute;
+	top: 22%;
+	left: 36%;
+	width: 26%;
+	height: 44%;
+	border-right: 2px solid var(--wp--preset--color--base, #fff);
+	border-bottom: 2px solid var(--wp--preset--color--base, #fff);
+	opacity: 0;
+	pointer-events: none;
+	transform: rotate(45deg) scale(0.6);
+	transition: opacity 0.12s ease, transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wp-block-notas-checklist-item__box:checked + .wp-block-notas-checklist-item__mark {
+	opacity: 1;
+	transform: rotate(45deg) scale(1);
+}
+
+.wp-block-notas-checklist-item__text {
+	flex: 1;
+	min-width: 0;
+	transition: color 0.15s ease;
+}
+
+.wp-block-notas-checklist-item.is-checked > .wp-block-notas-checklist-item__text {
+	color: var(--wp--preset--color--secondary, #6e6e73);
+}
+
+.wp-block-notas-checklist-item.is-saving .wp-block-notas-checklist-item__box {
+	opacity: 0.6;
+}
+
+.wp-block-notas-checklist-item.has-error .wp-block-notas-checklist-item__box {
+	border-color: #c9372c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.wp-block-notas-checklist-item__box,
+	.wp-block-notas-checklist-item__mark,
+	.wp-block-notas-checklist-item__text {
+		transition: none;
+	}
+
+}
