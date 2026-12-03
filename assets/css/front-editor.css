@@ -129,6 +129,59 @@
 }
 
 /* ============================================
+   NEW NOTE (sidebar header)
+   ============================================ */
+
+.notas-masthead {
+	position: relative;
+}
+
+.notas-masthead .notas-compose.components-button {
+	position: absolute;
+	top: -4px;
+	right: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+}
+
+.notas-masthead .notas-compose.components-button:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 7%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-masthead .notas-compose.components-button:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
+	box-shadow: none;
+}
+
+.notas-masthead .notas-compose svg {
+	fill: none;
+}
+
+.notas-masthead .notas-compose.is-busy {
+	animation: notas-editor-loading 0.9s ease-in-out infinite alternate;
+	pointer-events: none;
+}
+
+/* A new note has no dates or tags yet */
+.notas-is-new .notas-reader .wp-block-post-date,
+.notas-is-new .notas-reader .notas-published,
+.notas-is-new .notas-reader .notas-tags {
+	display: none;
+}
+
+/* ============================================
    BLOCK SETTINGS PANEL (on demand)
    ============================================ */
 

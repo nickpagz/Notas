@@ -149,6 +149,14 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 			$args['s'] = $search_query;
 		}
 
+		// Writers also see their drafts (editors see everyone's), marked "Draft"
+		$with_drafts = current_user_can( 'edit_posts' );
+		if ( $with_drafts ) {
+			$args['post_status']      = array( 'publish', 'draft', 'pending' );
+			$args['suppress_filters'] = false;
+			add_filter( 'posts_where', 'notas_note_list_draft_scope' );
+		}
+
 		// Get total count for pagination
 		$count_args = $args;
 		$count_args['posts_per_page'] = -1;
@@ -158,6 +166,10 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 		$total_posts = count( $all_posts );
 
 		$posts = get_posts( $args );
+
+		if ( $with_drafts ) {
+			remove_filter( 'posts_where', 'notas_note_list_draft_scope' );
+		}
 
 		// Group posts by calendar day in the site's timezone
 		$today  = new DateTimeImmutable( 'today', wp_timezone() );
@@ -237,6 +249,9 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 					echo '<a class="note-list-item__link" href="' . esc_url( get_permalink( $post ) ) . '"' . ( $is_current ? ' aria-current="page"' : '' ) . '>';
 					echo '<span class="note-list-item__title">' . notas_highlight_term( wp_strip_all_tags( $title ), $search_query ) . '</span>';
 					echo '<span class="note-list-item__meta">';
+					if ( 'publish' !== $post->post_status ) {
+						echo '<span class="note-list-item__draft">' . esc_html__( 'Draft', 'notas' ) . '</span>';
+					}
 					echo '<time datetime="' . esc_attr( get_post_modified_time( 'c', false, $post ) ) . '">' . esc_html( get_post_modified_time( $group['format'], false, $post, true ) ) . '</time>';
 					echo esc_html( wp_trim_words( get_the_excerpt( $post ), 14, '…' ) );
 					echo '</span>';
@@ -256,6 +271,20 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 			'total'    => $total_posts,
 			'loaded'   => $offset + count( $posts ),
 			'has_more' => ( $offset + count( $posts ) ) < $total_posts,
+		);
+	}
+endif;
+
+// Only the current user's drafts, unless they can edit everyone's
+if ( ! function_exists( 'notas_note_list_draft_scope' ) ) :
+	function notas_note_list_draft_scope( $where ) {
+		global $wpdb;
+		if ( current_user_can( 'edit_others_posts' ) ) {
+			return $where;
+		}
+		return $where . $wpdb->prepare(
+			" AND ( {$wpdb->posts}.post_status = 'publish' OR {$wpdb->posts}.post_author = %d )",
+			get_current_user_id()
 		);
 	}
 endif;
@@ -314,6 +343,17 @@ if ( ! function_exists( 'notas_last_edited_date_fallback' ) ) :
 	}
 endif;
 add_filter( 'render_block_core/post-date', 'notas_last_edited_date_fallback', 10, 3 );
+
+// "Originally published" only once a note is actually published
+if ( ! function_exists( 'notas_hide_unpublished_date' ) ) :
+	function notas_hide_unpublished_date( $block_content, $block ) {
+		if ( false === strpos( $block['attrs']['className'] ?? '', 'notas-published' ) ) {
+			return $block_content;
+		}
+		return 'publish' === get_post_status() ? $block_content : '';
+	}
+endif;
+add_filter( 'render_block_core/group', 'notas_hide_unpublished_date', 10, 2 );
 
 // Render the first page of the note list into the sidebar's list group, so it shows before JS runs
 if ( ! function_exists( 'notas_render_note_list_block' ) ) :

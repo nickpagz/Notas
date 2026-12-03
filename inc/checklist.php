@@ -18,6 +18,23 @@ if ( ! function_exists( 'notas_register_checklist_blocks' ) ) :
 endif;
 add_action( 'init', 'notas_register_checklist_blocks' );
 
+// Let checklist items count towards excerpts, so a checklist-only note
+// still gets a preview in the note list.
+add_filter(
+	'excerpt_allowed_wrapper_blocks',
+	function ( $blocks ) {
+		$blocks[] = 'notas/checklist';
+		return $blocks;
+	}
+);
+add_filter(
+	'excerpt_allowed_blocks',
+	function ( $blocks ) {
+		$blocks[] = 'notas/checklist-item';
+		return $blocks;
+	}
+);
+
 // Front-end ticking, for logged-in users only. Loaded on every page so
 // checklists that arrive by AJAX navigation work too.
 if ( ! function_exists( 'notas_enqueue_checklist_script' ) ) :

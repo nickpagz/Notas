@@ -265,6 +265,17 @@ body:has(.notas-shell) {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Drafts are only listed for their author (and editors) */
+.note-list-item__draft {
+	margin-right: 6px;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 8%, transparent);
+	color: var(--wp--preset--color--contrast);
+	font-size: var(--wp--preset--font-size--x-small);
+	font-weight: 600;
+}
+
 .note-list-item mark {
 	background: var(--wp--preset--color--highlight);
 	color: inherit;

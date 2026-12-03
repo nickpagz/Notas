@@ -123,7 +123,8 @@
 		return window.notasFrontEditorReady;
 	}
 
-	button.addEventListener('click', async function() {
+	// Load the editor once, then run action(app) with a busy state on the trigger
+	async function withEditor(trigger, action) {
 		if (!loading) {
 			loading = loadEditor();
 			loading.catch(() => {
@@ -131,17 +132,41 @@
 			});
 		}
 
-		button.classList.add('is-busy');
-		button.setAttribute('aria-busy', 'true');
+		trigger.classList.add('is-busy');
+		trigger.setAttribute('aria-busy', 'true');
 		try {
-			const app = await loading;
-			app.start();
+			await action(await loading);
 		} catch (error) {
 			console.error('Notas editor:', error);
-			button.title = __('Couldn’t open the editor. Try again.', 'notas');
+			trigger.title = __('Couldn’t open the editor. Try again.', 'notas');
 		} finally {
-			button.classList.remove('is-busy');
-			button.removeAttribute('aria-busy');
+			trigger.classList.remove('is-busy');
+			trigger.removeAttribute('aria-busy');
 		}
-	});
+	}
+
+	button.addEventListener('click', () => withEditor(button, app => app.start()));
+
+	/* ---------- New note, in the sidebar header ---------- */
+
+	const settings = window.notasEditorLoader || {};
+	const masthead = document.querySelector('.notas-masthead');
+
+	if (settings.canCreate && masthead) {
+		const compose = document.createElement('button');
+		compose.type = 'button';
+		compose.className = 'components-button notas-compose';
+		compose.setAttribute('aria-label', __('New note', 'notas'));
+		compose.title = __('New note', 'notas');
+		compose.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-4"/><path d="M17.6 3.9a1.5 1.5 0 0 1 2.1 2.1L12 13.7 9.5 14.5l.8-2.5z"/></svg>';
+		masthead.appendChild(compose);
+
+		compose.addEventListener('click', () => withEditor(compose, async app => {
+			// Finish any note being edited first (it saves)
+			if (window.notasEditor && window.notasEditor.isEditing()) {
+				await window.notasEditor.finish();
+			}
+			app.startNew();
+		}));
+	}
 })();

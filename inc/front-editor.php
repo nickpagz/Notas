@@ -45,6 +45,14 @@ if ( ! function_exists( 'notas_enqueue_front_editor' ) ) :
 			true
 		);
 		wp_set_script_translations( 'notas-front-editor-loader', 'notas' );
+		wp_localize_script(
+			'notas-front-editor-loader',
+			'notasEditorLoader',
+			array(
+				'canCreate'  => current_user_can( get_post_type_object( 'post' )->cap->create_posts ),
+				'canPublish' => current_user_can( get_post_type_object( 'post' )->cap->publish_posts ),
+			)
+		);
 
 		wp_enqueue_style(
 			'notas-front-editor',
