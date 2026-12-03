@@ -247,6 +247,10 @@
 
 	// Lets the front-end editor refresh the list after a note changes
 	window.notasNoteList = {
-		refresh: () => resetAndSearch(currentQuery)
+		refresh: () => resetAndSearch(currentQuery),
+		// A row was taken out (moved to the Trash), so the next page starts one earlier
+		removed: () => {
+			currentOffset = Math.max(0, currentOffset - 1);
+		}
 	};
 })();

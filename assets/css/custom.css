@@ -386,8 +386,6 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 /* Hairline between rows, inset like Notes; hidden around the selected row */
 .note-list-item {
 	position: relative;
-	scroll-margin-top: 40px; /* clear of the sticky date band */
-	scroll-margin-bottom: 8px;
 }
 
 .note-list-item + .note-list-item::before {
@@ -412,7 +410,8 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 	text-decoration: none;
 }
 
-.note-list-item a:hover {
+/* On the row, not the link, so it stays lit over the trash button */
+.note-list-item:hover a {
 	background: color-mix(in srgb, var(--wp--preset--color--contrast) 5%, transparent);
 }
 
@@ -470,6 +469,126 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 
 .note-list-item.is-current-post .note-list-item__meta {
 	color: color-mix(in srgb, var(--wp--preset--color--contrast) 72%, var(--wp--preset--color--highlight));
+}
+
+/* Move to Trash (see note-trash.js), on notes the user may delete:
+   shown on the open note, and on others when hovered */
+.note-list-item.can-trash a {
+	padding-right: 40px;
+}
+
+.note-list-item__trash {
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+	opacity: 0;
+	transform: translateY(-50%);
+	transition: opacity 0.15s ease;
+}
+
+.note-list-item:hover .note-list-item__trash,
+.note-list-item.is-current-post .note-list-item__trash,
+.note-list-item__trash:focus-visible {
+	opacity: 1;
+}
+
+/* Touch screens can't hover, so every row shows it there */
+@media (hover: none) {
+
+	.note-list-item__trash {
+		opacity: 1;
+	}
+
+}
+
+.note-list-item__trash:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 9%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.note-list-item__trash:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: -2px;
+}
+
+.note-list-item.is-current-post .note-list-item__trash {
+	color: color-mix(in srgb, var(--wp--preset--color--contrast) 72%, var(--wp--preset--color--highlight));
+}
+
+.note-list-item.is-trashing {
+	opacity: 0.4;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
+}
+
+/* "Moved to the Trash" with Undo, at the foot of the sidebar */
+.notas-toast {
+	position: fixed;
+	z-index: 30;
+	bottom: 12px;
+	left: 12px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: calc(var(--notas-sidebar-width) - 24px);
+	padding: 9px 9px 9px 14px;
+	border-radius: 10px;
+	background: var(--wp--preset--color--contrast);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+	color: var(--wp--preset--color--base);
+	font-size: var(--wp--preset--font-size--small);
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(8px);
+	transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
+}
+
+.notas-toast.is-visible {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	transition-delay: 0s;
+}
+
+.notas-toast__text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.notas-toast__undo {
+	flex: none;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--wp--preset--color--base) 16%, transparent);
+	color: var(--wp--preset--color--base);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.notas-toast__undo:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--base) 26%, transparent);
+}
+
+.notas-toast__undo:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 2px;
 }
 
 .notas-list-empty {
@@ -670,6 +789,11 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 		top: -20px;
 	}
 
+	.notas-toast {
+		right: 12px;
+		width: auto;
+	}
+
 	.notas-menu .wp-block-navigation__responsive-container.is-menu-open {
 		width: 100vw;
 		border-right: 0;
@@ -715,7 +839,8 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 	.notas-note-list,
 	.notas-sidebar,
 	.notas-sidebar-collapsed .notas-sidebar,
-	.notas-sidebar-toggle {
+	.notas-sidebar-toggle,
+	.notas-toast {
 		transition: none;
 	}
 

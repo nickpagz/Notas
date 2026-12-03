@@ -16,6 +16,7 @@ add_action( 'after_setup_theme', 'notas_setup' );
 require_once get_theme_file_path( 'inc/checklist.php' );
 require_once get_theme_file_path( 'inc/front-editor.php' );
 require_once get_theme_file_path( 'inc/color-scheme.php' );
+require_once get_theme_file_path( 'inc/note-trash.php' );
 
 // Register custom block pattern category
 if ( ! function_exists( 'notas_register_patterns' ) ) :
@@ -243,10 +244,11 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 
 				foreach ( $group['posts'] as $post ) {
 					$is_current = ( $post->ID === $current_post_id );
+					$can_trash  = current_user_can( 'delete_post', $post->ID );
 					$title      = get_the_title( $post );
 					$title      = '' !== $title ? $title : __( 'Untitled note', 'notas' );
 
-					echo '<li class="note-list-item' . ( $is_current ? ' is-current-post' : '' ) . '" data-post-id="' . esc_attr( $post->ID ) . '">';
+					echo '<li class="note-list-item' . ( $is_current ? ' is-current-post' : '' ) . ( $can_trash ? ' can-trash' : '' ) . '" data-post-id="' . esc_attr( $post->ID ) . '">';
 					echo '<a class="note-list-item__link" href="' . esc_url( get_permalink( $post ) ) . '"' . ( $is_current ? ' aria-current="page"' : '' ) . '>';
 					echo '<span class="note-list-item__title">' . notas_highlight_term( wp_strip_all_tags( $title ), $search_query ) . '</span>';
 					echo '<span class="note-list-item__meta">';
@@ -257,6 +259,13 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 					echo esc_html( wp_trim_words( get_the_excerpt( $post ), 14, '…' ) );
 					echo '</span>';
 					echo '</a>';
+					if ( $can_trash ) {
+						/* translators: %s: note title */
+						$trash_label = sprintf( __( 'Move “%s” to Trash', 'notas' ), wp_strip_all_tags( $title ) );
+						echo '<button type="button" class="note-list-item__trash" aria-label="' . esc_attr( $trash_label ) . '" title="' . esc_attr__( 'Move to Trash', 'notas' ) . '">';
+						echo '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg>';
+						echo '</button>';
+					}
 					echo '</li>';
 				}
 

@@ -53,6 +53,27 @@
 	}
 
 	/**
+	 * Scroll the list just enough to show the current note, clear of the
+	 * sticky date band. Only vertically: scrollIntoView() would also nudge
+	 * the list sideways where scrollbars take up room.
+	 */
+	function revealCurrentItem() {
+		const item = sidebar.querySelector('.note-list-item.is-current-post');
+		if (!item) {
+			return;
+		}
+		const box = item.getBoundingClientRect();
+		const view = sidebar.getBoundingClientRect();
+		const top = view.top + 40;
+		const bottom = view.bottom - 8;
+		if (box.top < top) {
+			sidebar.scrollTop -= top - box.top;
+		} else if (box.bottom > bottom) {
+			sidebar.scrollTop += box.bottom - bottom;
+		}
+	}
+
+	/**
 	 * The note in the reader, from the body class set in functions.php
 	 */
 	function getCurrentPostId() {
@@ -149,9 +170,8 @@
 
 			// Keep the note in view in the list, e.g. after Previous/Next.
 			// Phones show one pane at a time, so leave the list alone there.
-			const currentItem = sidebar.querySelector('.note-list-item.is-current-post');
-			if (currentItem && !mobile.matches) {
-				currentItem.scrollIntoView({ block: 'nearest' });
+			if (!mobile.matches) {
+				revealCurrentItem();
 			}
 
 			if (!reduceMotion.matches) {
