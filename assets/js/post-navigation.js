@@ -147,6 +147,13 @@
 			updateSidebarHighlight(window.location.href, getCurrentPostId());
 			updateMenuCurrent();
 
+			// Keep the note in view in the list, e.g. after Previous/Next.
+			// Phones show one pane at a time, so leave the list alone there.
+			const currentItem = sidebar.querySelector('.note-list-item.is-current-post');
+			if (currentItem && !mobile.matches) {
+				currentItem.scrollIntoView({ block: 'nearest' });
+			}
+
 			if (!reduceMotion.matches) {
 				reader.classList.remove('is-entering');
 				void reader.offsetWidth;
@@ -266,6 +273,20 @@
 	}
 
 	/**
+	 * Previous and Next under the note load in place too
+	 */
+	function handleAdjacentLinkClick(event) {
+		const link = event.target.closest('.notas-adjacent a[href]');
+
+		if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+
+		event.preventDefault();
+		loadPost(link.href);
+	}
+
+	/**
 	 * Handle clicks on mobile back link
 	 */
 	function handleBackLinkClick(event) {
@@ -306,6 +327,7 @@
 		sidebar.addEventListener('click', handleMenuLinkClick);
 		setupMenuClose();
 		reader.addEventListener('click', handleBackLinkClick);
+		reader.addEventListener('click', handleAdjacentLinkClick);
 		reader.addEventListener('animationend', event => {
 			// The note's entrance animation has finished
 			if (event.animationName === 'notas-enter') {

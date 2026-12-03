@@ -386,6 +386,8 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 /* Hairline between rows, inset like Notes; hidden around the selected row */
 .note-list-item {
 	position: relative;
+	scroll-margin-top: 40px; /* clear of the sticky date band */
+	scroll-margin-bottom: 8px;
 }
 
 .note-list-item + .note-list-item::before {
@@ -535,6 +537,49 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 	color: var(--wp--preset--color--contrast);
 }
 
+/* Previous and Next, under the note (they follow the note list's order) */
+.notas-adjacent {
+	gap: 24px;
+}
+
+.notas-adjacent:not(:has(a)) {
+	display: none;
+}
+
+.notas-adjacent .wp-block-post-navigation-link {
+	min-width: 0;
+	max-width: 50%;
+}
+
+.notas-adjacent .post-navigation-link-next {
+	margin-left: auto;
+}
+
+.notas-adjacent a {
+	display: block;
+	color: var(--wp--preset--color--contrast);
+	text-decoration: none;
+}
+
+.notas-adjacent .post-navigation-link__label {
+	display: block;
+	color: var(--wp--preset--color--secondary);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.notas-adjacent .post-navigation-link__title {
+	display: block;
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.notas-adjacent a:hover .post-navigation-link__title {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
 /* Archive and search listings */
 .notas-listing__items > li + li {
 	margin-top: 20px;
@@ -641,6 +686,11 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 		padding-left: 20px !important;
 	}
 
+	/* Smaller on phones, the size of a title in the note list */
+	.notas-adjacent .post-navigation-link__title {
+		font-size: 0.9375rem;
+	}
+
 	/* Sticky bar with the way back */
 	.mobile-back-link {
 		position: sticky;
@@ -689,7 +739,8 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 
 	.notas-sidebar,
 	.notas-sidebar-toggle,
-	.mobile-back-link {
+	.mobile-back-link,
+	.notas-adjacent {
 		display: none;
 	}
 

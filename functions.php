@@ -356,6 +356,78 @@ if ( ! function_exists( 'notas_hide_unpublished_date' ) ) :
 endif;
 add_filter( 'render_block_core/group', 'notas_hide_unpublished_date', 10, 2 );
 
+// Previous and Next (core Post Navigation Link blocks) follow the note list:
+// newest edit first, so Previous is the note above and Next the one below.
+// Core goes by published date, which wouldn't match the list.
+if ( ! function_exists( 'notas_adjacent_post_where' ) ) :
+	function notas_adjacent_post_where( $where, $in_same_term, $excluded_terms, $taxonomy, $post ) {
+		global $wpdb;
+
+		if ( ! $post || 'post' !== $post->post_type ) {
+			return $where;
+		}
+
+		$op = 'get_previous_post_where' === current_filter() ? '>' : '<';
+
+		return preg_replace(
+			"/p\.post_date [<>] '[^']*'/",
+			$wpdb->prepare(
+				"( p.post_modified {$op} %s OR ( p.post_modified = %s AND p.ID {$op} %d ) )",
+				$post->post_modified,
+				$post->post_modified,
+				$post->ID
+			),
+			$where,
+			1
+		);
+	}
+endif;
+add_filter( 'get_previous_post_where', 'notas_adjacent_post_where', 10, 5 );
+add_filter( 'get_next_post_where', 'notas_adjacent_post_where', 10, 5 );
+
+if ( ! function_exists( 'notas_adjacent_post_sort' ) ) :
+	function notas_adjacent_post_sort( $order_by, $post ) {
+		if ( ! $post || 'post' !== $post->post_type ) {
+			return $order_by;
+		}
+
+		$order = 'get_previous_post_sort' === current_filter() ? 'ASC' : 'DESC';
+
+		return "ORDER BY p.post_modified {$order}, p.ID {$order} LIMIT 1";
+	}
+endif;
+add_filter( 'get_previous_post_sort', 'notas_adjacent_post_sort', 10, 2 );
+add_filter( 'get_next_post_sort', 'notas_adjacent_post_sort', 10, 2 );
+
+// The home page shows the latest note too, but core only renders Previous and
+// Next on single posts. Render them there for the note in the home query.
+if ( ! function_exists( 'notas_post_navigation_link_on_home' ) ) :
+	function notas_post_navigation_link_on_home( $args, $block_type ) {
+		if ( 'core/post-navigation-link' !== $block_type || empty( $args['render_callback'] ) ) {
+			return $args;
+		}
+
+		$render                  = $args['render_callback'];
+		$args['render_callback'] = function ( $attributes, $content, $block ) use ( $render ) {
+			global $wp_query;
+
+			if ( is_singular() || ! is_home() || ! get_post() || ! $wp_query ) {
+				return $render( $attributes, $content, $block );
+			}
+
+			$wp_query->is_singular = true;
+			try {
+				return $render( $attributes, $content, $block );
+			} finally {
+				$wp_query->is_singular = false;
+			}
+		};
+
+		return $args;
+	}
+endif;
+add_filter( 'register_block_type_args', 'notas_post_navigation_link_on_home', 10, 2 );
+
 // Render the first page of the note list into the sidebar's list group, so it shows before JS runs
 if ( ! function_exists( 'notas_render_note_list_block' ) ) :
 	function notas_render_note_list_block( $block_content, $block ) {

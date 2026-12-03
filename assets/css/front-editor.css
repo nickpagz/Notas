@@ -177,7 +177,8 @@
 /* A new note has no dates or tags yet */
 .notas-is-new .notas-reader .wp-block-post-date,
 .notas-is-new .notas-reader .notas-published,
-.notas-is-new .notas-reader .notas-tags {
+.notas-is-new .notas-reader .notas-tags,
+.notas-is-new .notas-reader .notas-adjacent {
 	display: none;
 }
 
