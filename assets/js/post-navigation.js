@@ -238,6 +238,34 @@
 	}
 
 	/**
+	 * Start the menu panel at the menu row, with its close button exactly over
+	 * the open button. Where that is depends on the title and tagline, so
+	 * measure it each time the menu opens.
+	 */
+	function setupMenuClose() {
+		const nav = sidebar.querySelector('nav.notas-menu');
+		const open = nav && nav.querySelector('.wp-block-navigation__responsive-container-open');
+		const panel = nav && nav.querySelector('.wp-block-navigation__responsive-container');
+
+		if (!open || !panel) {
+			return;
+		}
+
+		function align() {
+			if (!panel.classList.contains('is-menu-open')) {
+				return;
+			}
+			const button = open.getBoundingClientRect();
+			panel.style.setProperty('--notas-menu-top', button.top + 'px');
+			panel.style.setProperty('--notas-menu-button-left', (button.left - panel.offsetLeft) + 'px');
+		}
+
+		// Runs before the opened panel is painted
+		new MutationObserver(align).observe(panel, { attributes: true, attributeFilter: ['class'] });
+		window.addEventListener('resize', align);
+	}
+
+	/**
 	 * Handle clicks on mobile back link
 	 */
 	function handleBackLinkClick(event) {
@@ -276,6 +304,7 @@
 	function init() {
 		sidebar.addEventListener('click', handlePostLinkClick);
 		sidebar.addEventListener('click', handleMenuLinkClick);
+		setupMenuClose();
 		reader.addEventListener('click', handleBackLinkClick);
 		reader.addEventListener('animationend', event => {
 			// The note's entrance animation has finished

@@ -242,18 +242,34 @@ body:has(.notas-shell) {
 	outline-offset: 0;
 }
 
+/* The panel starts at the menu row, so the title and tagline stay in view,
+   and its close button sits exactly over the menu button. post-navigation.js
+   measures where that is when the menu opens. */
 .notas-menu .wp-block-navigation__responsive-container.is-menu-open {
-	top: var(--wp-admin--admin-bar--height, 0px);
+	top: var(--notas-menu-top, calc(var(--wp-admin--admin-bar--height, 0px) + 110px));
 	right: auto;
 	bottom: 0;
 	left: 0;
 	box-sizing: border-box;
 	width: var(--notas-sidebar-width);
-	padding: 28px 12px 24px 12px;
+	padding: 0 12px 24px 12px;
 	border-right: 1px solid var(--wp--preset--color--border);
+	animation-name: notas-menu-fade;
+}
+
+/* A plain fade; the core panel also slides up, which would move the close button */
+@keyframes notas-menu-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+.notas-menu:has(.is-menu-open) .wp-block-navigation__responsive-container-open {
+	visibility: hidden;
 }
 
 html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-dialog {
+	position: static;
 	margin-top: 0;
 }
 
@@ -263,13 +279,14 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 }
 
 .notas-menu .wp-block-navigation__responsive-container-close {
-	top: -4px;
-	right: 4px;
+	top: 0;
+	right: auto;
+	left: var(--notas-menu-button-left, 13px);
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 32px;
-	height: 32px;
+	width: 34px;
+	height: 34px;
 	border-radius: 8px;
 	color: var(--wp--preset--color--secondary);
 }
@@ -603,7 +620,6 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 
 	.notas-menu .wp-block-navigation__responsive-container.is-menu-open {
 		width: 100vw;
-		padding-top: 20px;
 		border-right: 0;
 	}
 
