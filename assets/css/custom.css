@@ -110,17 +110,41 @@ body:has(.notas-shell) {
 }
 
 /* ============================================
-   SEARCH (core Search block)
+   TOOLBAR: MENU AND SEARCH
    ============================================ */
+
+/* Pulled left so the icons line up with the site title */
+.notas-toolbar {
+	min-height: 34px;
+	margin-left: -7px;
+}
+
+/* Search (core Search block), collapsed to its icon until hovered,
+   focused or holding a query */
+.notas-search {
+	flex: 1 1 0;
+	min-width: 0;
+}
 
 .notas-search .wp-block-search__inside-wrapper {
 	flex-direction: row-reverse;
 	align-items: center;
+	box-sizing: border-box;
+	width: 34px;
 	height: 34px;
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
+	background: transparent;
+	transition: width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s, background-color 0.15s ease 0.3s;
+}
+
+.notas-search .wp-block-search__inside-wrapper:hover,
+.notas-search .wp-block-search__inside-wrapper:focus-within,
+.notas-search .wp-block-search__inside-wrapper:has(.wp-block-search__input:not(:placeholder-shown)) {
+	width: 100%;
 	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	transition-delay: 0s;
 }
 
 .notas-search .wp-block-search__inside-wrapper:focus-within {
@@ -142,6 +166,19 @@ body:has(.notas-shell) {
 	outline: none;
 }
 
+/* The field's clear button, as a small grey circle */
+.notas-search .wp-block-search__input::-webkit-search-cancel-button {
+	width: 15px;
+	height: 15px;
+	margin: 0 0 0 6px;
+	background: var(--wp--preset--color--secondary);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E") center / contain no-repeat;
+	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
 .notas-search .wp-block-search__input::placeholder {
 	color: var(--wp--preset--color--secondary);
 	opacity: 1;
@@ -149,25 +186,136 @@ body:has(.notas-shell) {
 
 .notas-search .wp-block-search__button {
 	display: flex;
+	flex: 0 0 34px;
 	align-items: center;
+	justify-content: center;
 	height: 100%;
 	margin: 0;
-	padding: 0 6px 0 9px;
+	padding: 0;
 	border: 0;
+	border-radius: 8px;
 	background: transparent;
 	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+}
+
+.notas-search .wp-block-search__inside-wrapper:hover .wp-block-search__button,
+.notas-search .wp-block-search__inside-wrapper:focus-within .wp-block-search__button {
+	color: var(--wp--preset--color--contrast);
 }
 
 .notas-search .wp-block-search__button svg {
-	width: 17px;
-	height: 17px;
+	width: 18px;
+	height: 18px;
 	fill: currentColor;
 }
 
-.notas-search .wp-block-search__button:focus-visible {
+/* Menu (core Navigation block): always collapsed; it opens as a panel
+   over the note list */
+.notas-toolbar > .notas-menu {
+	flex: 0 0 auto;
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 8px;
+	color: var(--wp--preset--color--secondary);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open svg {
+	width: 20px;
+	height: 20px;
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open:focus-visible,
+.notas-menu .wp-block-navigation__responsive-container-close:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
+}
+
+.notas-menu .wp-block-navigation__responsive-container.is-menu-open {
+	top: var(--wp-admin--admin-bar--height, 0px);
+	right: auto;
+	bottom: 0;
+	left: 0;
+	box-sizing: border-box;
+	width: var(--notas-sidebar-width);
+	padding: 28px 12px 24px 12px;
+	border-right: 1px solid var(--wp--preset--color--border);
+}
+
+html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-dialog {
+	margin-top: 0;
+}
+
+.notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content {
+	align-items: stretch;
+	padding-top: 44px;
+}
+
+.notas-menu .wp-block-navigation__responsive-container-close {
+	top: -4px;
+	right: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	color: var(--wp--preset--color--secondary);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-close:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-close svg {
+	width: 20px;
+	height: 20px;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation__container,
+.notas-menu .is-menu-open .wp-block-page-list {
+	gap: 0;
+	width: 100%;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item {
+	width: 100%;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item__content {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 9px 8px 10px !important;
+	border-radius: 8px;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item__content:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 5%, transparent);
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item__content:focus-visible {
 	outline: 2px solid var(--wp--preset--color--accent);
 	outline-offset: -2px;
-	border-radius: 6px;
+}
+
+.notas-menu .is-menu-open [aria-current="page"] {
+	background: var(--wp--preset--color--highlight);
 }
 
 /* ============================================
@@ -184,16 +332,25 @@ body:has(.notas-shell) {
 }
 
 .notas-group + .notas-group {
-	margin-top: 18px;
+	margin-top: 12px;
 }
 
+/* A band across the sidebar that stays at the top while its notes scroll.
+   Sticky offsets start inside the sidebar's top padding, hence the negative top. */
 .notas-group__label {
-	margin: 0 0 4px;
-	padding: 0 8px;
-	color: var(--wp--preset--color--contrast);
-	font-size: var(--wp--preset--font-size--small);
-	font-weight: 700;
+	position: sticky;
+	top: -28px;
+	z-index: 1;
+	margin: 0 -12px 4px;
+	padding: 5px 20px;
+	border-block: 1px solid var(--wp--preset--color--border);
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 4%, var(--wp--preset--color--surface));
+	color: var(--wp--preset--color--secondary);
+	font-size: var(--wp--preset--font-size--x-small);
+	font-weight: 600;
+	letter-spacing: 0.06em;
 	line-height: 1.6;
+	text-transform: uppercase;
 }
 
 .notas-group__list {
@@ -438,6 +595,16 @@ body:has(.notas-shell) {
 	.notas-sidebar {
 		border-right: 0 !important;
 		padding-top: 20px !important;
+	}
+
+	.notas-group__label {
+		top: -20px;
+	}
+
+	.notas-menu .wp-block-navigation__responsive-container.is-menu-open {
+		width: 100vw;
+		padding-top: 20px;
+		border-right: 0;
 	}
 
 	/* On phones the list/note slide replaces the collapsible sidebar */

@@ -48,12 +48,28 @@
 		});
 	}
 
-	// Clear search on ESC key
-	searchInput.addEventListener('keydown', function(e) {
-		if (e.key === 'Escape' && searchInput.value) {
+	// The list filters as you type, so the icon button just opens the field.
+	// It stays out of the tab order; the field itself is still reachable.
+	const searchButton = searchForm ? searchForm.querySelector('.wp-block-search__button') : null;
+	if (searchButton) {
+		searchButton.tabIndex = -1;
+		searchButton.addEventListener('click', function(e) {
 			e.preventDefault();
+			searchInput.focus();
+		});
+	}
+
+	// ESC clears the search, then closes the field
+	searchInput.addEventListener('keydown', function(e) {
+		if (e.key !== 'Escape') {
+			return;
+		}
+		e.preventDefault();
+		if (searchInput.value) {
 			searchInput.value = '';
 			resetAndSearch('');
+		} else {
+			searchInput.blur();
 		}
 	});
 

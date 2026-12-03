@@ -17,7 +17,13 @@
 
 	<!-- wp:site-tagline {"style":{"spacing":{"margin":{"top":"2px"}}}} /-->
 
-	<!-- wp:search {"label":"Search notes","showLabel":false,"placeholder":"Search","buttonText":"Search","buttonPosition":"button-inside","buttonUseIcon":true,"className":"notas-search","style":{"spacing":{"margin":{"top":"16px"}}}} /-->
+	<!-- wp:group {"className":"notas-toolbar","style":{"spacing":{"margin":{"top":"14px"},"blockGap":"4px"}},"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+	<div class="wp-block-group notas-toolbar" style="margin-top:14px">
+		<!-- wp:navigation {"overlayMenu":"always","icon":"menu","overlayBackgroundColor":"surface","overlayTextColor":"contrast","className":"notas-menu","layout":{"type":"flex","orientation":"vertical"}} /-->
+
+		<!-- wp:search {"label":"Search notes","showLabel":false,"placeholder":"Search","buttonText":"Search","buttonPosition":"button-inside","buttonUseIcon":true,"className":"notas-search"} /-->
+	</div>
+	<!-- /wp:group -->
 </div>
 <!-- /wp:group -->
 

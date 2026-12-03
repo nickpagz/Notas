@@ -145,6 +145,7 @@
 
 			reader.scrollTop = 0;
 			updateSidebarHighlight(window.location.href, getCurrentPostId());
+			updateMenuCurrent();
 
 			if (!reduceMotion.matches) {
 				reader.classList.remove('is-entering');
@@ -197,6 +198,46 @@
 	}
 
 	/**
+	 * Pages and links in the sidebar menu open in the reading pane too
+	 */
+	function handleMenuLinkClick(event) {
+		const link = event.target.closest('.notas-menu a[href]');
+
+		if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+
+		// Leave other sites, new tabs, downloads and the dashboard alone
+		const url = new URL(link.href, window.location.href);
+		if (url.origin !== window.location.origin || link.target === '_blank' || link.hasAttribute('download') || /\/wp-(admin|login)/.test(url.pathname)) {
+			return;
+		}
+
+		event.preventDefault();
+
+		// The block repeats its class on the inner list, so look from the nav
+		const close = link.closest('nav.notas-menu').querySelector('.wp-block-navigation__responsive-container-close');
+		if (close) {
+			close.click();
+		}
+
+		if (!isSameUrl(link.href, window.location.href)) {
+			loadPost(link.href);
+		}
+	}
+
+	// Mark the menu link for the page in the reader
+	function updateMenuCurrent() {
+		document.querySelectorAll('.notas-menu a[href]').forEach(link => {
+			if (isSameUrl(link.href, window.location.href)) {
+				link.setAttribute('aria-current', 'page');
+			} else {
+				link.removeAttribute('aria-current');
+			}
+		});
+	}
+
+	/**
 	 * Handle clicks on mobile back link
 	 */
 	function handleBackLinkClick(event) {
@@ -234,6 +275,7 @@
 	 */
 	function init() {
 		sidebar.addEventListener('click', handlePostLinkClick);
+		sidebar.addEventListener('click', handleMenuLinkClick);
 		reader.addEventListener('click', handleBackLinkClick);
 		reader.addEventListener('animationend', event => {
 			// The note's entrance animation has finished
