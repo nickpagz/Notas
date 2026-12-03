@@ -89,6 +89,11 @@
 	color: var(--wp--preset--color--contrast);
 }
 
+/* Rings for the keyboard only, not after a click */
+.notas-edit-bar .components-button:focus:not(:focus-visible) {
+	outline: none;
+}
+
 .notas-edit-bar .components-button:focus-visible {
 	outline: 2px solid var(--wp--preset--color--accent);
 	outline-offset: 0;
@@ -195,11 +200,21 @@
 	bottom: 12px;
 	width: 300px;
 	overflow-y: auto;
-	border: 1px solid var(--wp--preset--color--border);
+	/* Always light, like the block toolbar: the WordPress controls inside
+	   draw dark text and white fields, so they need a light panel even in
+	   dark mode */
+	border: 1px solid #e0e0e0;
 	border-radius: 12px;
-	background: var(--wp--preset--color--base);
+	background: #fff;
 	box-shadow: 0 8px 28px rgb(0 0 0 / 0.08);
-	color: var(--wp--preset--color--contrast);
+	color: #1e1e1e;
+	color-scheme: light;
+}
+
+/* Section headings at the size they are in wp-admin, like "Advanced" */
+.notas-front-editor .notas-inspector .components-tools-panel-header .components-heading {
+	font-size: 13px;
+	font-weight: 500;
 }
 
 .notas-front-editor .notas-inspector[hidden] {
@@ -219,6 +234,11 @@ html.notas-is-editing,
 html.notas-is-editing body {
 	--wp-admin-theme-color: var(--wp--preset--color--accent);
 	--wp-admin-theme-color--rgb: 154, 103, 0;
+	/* WordPress 7.1's design system tokens, which the components read first */
+	--wpds-color-stroke-focus: var(--wp--preset--color--accent);
+	--wpds-color-foreground-interactive-brand: var(--wp--preset--color--accent);
+	--wpds-color-foreground-interactive-brand-strong: var(--wp--preset--color--accent);
+	--wpds-color-foreground-interactive-brand-active: var(--wp--preset--color--accent);
 	--wp-admin-theme-color-darker-10: color-mix(in srgb, var(--wp--preset--color--accent) 88%, #000);
 	--wp-admin-theme-color-darker-20: color-mix(in srgb, var(--wp--preset--color--accent) 76%, #000);
 }
