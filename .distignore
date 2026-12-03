@@ -1,0 +1,13 @@
+# Left out of the installable zip (see bin/build.sh)
+.git
+.gitignore
+.gitattributes
+.distignore
+.DS_Store
+.playwright-mcp
+PRODUCT.md
+CLAUDE.md
+bin
+dist
+node_modules
+*.zip

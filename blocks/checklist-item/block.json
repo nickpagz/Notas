@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "notas/checklist-item",
 	"title": "Checklist item",
-	"version": "2.0.1",
+	"version": "1.0.0",
 	"category": "text",
 	"parent": [
 		"notas/checklist"
