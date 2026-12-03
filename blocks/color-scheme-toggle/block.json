@@ -1,0 +1,28 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "notas/color-scheme-toggle",
+	"title": "Dark Mode Toggle",
+	"version": "1.0.0",
+	"category": "theme",
+	"icon": "visibility",
+	"description": "Lets visitors switch between the light and dark colours. Their choice is remembered in their browser.",
+	"keywords": [
+		"dark",
+		"light",
+		"theme",
+		"colour",
+		"color"
+	],
+	"textdomain": "notas",
+	"supports": {
+		"html": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css",
+	"render": "file:./render.php"
+}

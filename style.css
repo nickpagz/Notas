@@ -1,16 +1,15 @@
 /*
 Theme Name: Notas
-Theme URI: 
+Theme URI: https://github.com/nickpagz/Notas
 Author: Nick Pagazani
 Author URI: 
-Description: A WordPress theme inspired by Notes.
+Description: A notes blog theme modelled on the Notes app: a sidebar list of your notes beside a clean reading pane. Notes open without a page refresh, checklists can be ticked on the site, and notes can be written and edited right on the front end. Includes a dark mode visitors can switch to.
 Requires at least: 6.9
-Tested up to: 6.9
-Requires PHP: 5.7
-Version: 
+Tested up to: 7.1
+Requires PHP: 7.4
+Version: 1.0.0
 License: GNU General Public License v2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: notas
-Tags: 
+Tags: blog, two-columns, left-sidebar, full-site-editing, block-patterns, block-styles, editor-style, style-variations
 */
-

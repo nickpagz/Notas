@@ -7,33 +7,38 @@
 			"palette": [
 				{
 					"color": "#FFFFFF",
-					"name": "Base",
+					"name": "Paper",
 					"slug": "base"
 				},
 				{
-					"color": "#1C1C1E",
-					"name": "Contrast",
+					"color": "#1D1D1F",
+					"name": "Ink",
 					"slug": "contrast"
 				},
 				{
-					"color": "#FF9500",
-					"name": "Accent",
-					"slug": "accent"
-				},
-				{
-					"color": "#F2F2F7",
-					"name": "Surface",
-					"slug": "surface"
-				},
-				{
-					"color": "#8E8E93",
-					"name": "Secondary",
+					"color": "#6E6E73",
+					"name": "Grey",
 					"slug": "secondary"
 				},
 				{
-					"color": "#E5E5EA",
-					"name": "Border",
+					"color": "#E5E4E0",
+					"name": "Rule",
 					"slug": "border"
+				},
+				{
+					"color": "#F5F4F1",
+					"name": "Sidebar",
+					"slug": "surface"
+				},
+				{
+					"color": "#FBE9A6",
+					"name": "Highlight",
+					"slug": "highlight"
+				},
+				{
+					"color": "#9A6700",
+					"name": "Accent",
+					"slug": "accent"
 				}
 			]
 		}

@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "notas/checklist",
+	"title": "Checklist",
+	"version": "1.0.0",
+	"category": "text",
+	"icon": "yes-alt",
+	"description": "A list of to-dos. Anyone who can edit the note can tick items off right on the site.",
+	"keywords": [
+		"todo",
+		"to-do",
+		"task",
+		"checkbox",
+		"checklist"
+	],
+	"textdomain": "notas",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"spacing": {
+			"margin": true
+		},
+		"typography": {
+			"fontSize": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style.css"
+}

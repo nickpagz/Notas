@@ -1,0 +1,48 @@
+<!-- wp:columns {"isStackedOnMobile":false,"className":"notas-shell","style":{"spacing":{"blockGap":{"left":"0"},"margin":{"top":"0","bottom":"0"}}}} -->
+<div class="wp-block-columns is-not-stacked-on-mobile notas-shell" style="margin-top:0;margin-bottom:0">
+
+	<!-- wp:column {"width":"340px","className":"notas-sidebar","backgroundColor":"surface","style":{"border":{"right":{"color":"var:preset|color|border","style":"solid","width":"1px"}},"spacing":{"padding":{"top":"28px","right":"12px","bottom":"var:preset|spacing|60","left":"12px"}}}} -->
+	<div class="wp-block-column notas-sidebar has-surface-background-color has-background" style="border-right-color:var(--wp--preset--color--border);border-right-style:solid;border-right-width:1px;padding-top:28px;padding-right:12px;padding-bottom:var(--wp--preset--spacing--60);padding-left:12px;flex-basis:340px">
+		<!-- wp:template-part {"slug":"sidebar-post-list","tagName":"aside"} /-->
+	</div>
+	<!-- /wp:column -->
+
+	<!-- wp:column {"className":"notas-reader","style":{"spacing":{"padding":{"top":"24px","right":"var:preset|spacing|70","bottom":"var:preset|spacing|70","left":"var:preset|spacing|70"}}}} -->
+	<div class="wp-block-column notas-reader" style="padding-top:24px;padding-right:var(--wp--preset--spacing--70);padding-bottom:var(--wp--preset--spacing--70);padding-left:var(--wp--preset--spacing--70)">
+		<!-- wp:group {"tagName":"main","className":"notas-note notas-listing","layout":{"type":"default"}} -->
+		<main class="wp-block-group notas-note notas-listing">
+			<!-- wp:paragraph {"className":"mobile-back-link"} -->
+			<p class="mobile-back-link"><a href="/">Notes</a></p>
+			<!-- /wp:paragraph -->
+
+			<!-- wp:query-title {"type":"search","style":{"spacing":{"margin":{"top":"var:preset|spacing|50"}}}} /-->
+
+			<!-- wp:query {"query":{"perPage":20,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"modified","author":"","search":"","exclude":[],"sticky":"","inherit":true},"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"}}},"layout":{"type":"default"}} -->
+			<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--50)">
+				<!-- wp:post-template {"className":"notas-listing__items","layout":{"type":"default"}} -->
+					<!-- wp:post-date {"format":"M j, Y"} /-->
+
+					<!-- wp:post-title {"isLink":true,"fontSize":"large","style":{"spacing":{"margin":{"top":"2px"}}}} /-->
+
+					<!-- wp:post-excerpt {"excerptLength":28,"style":{"spacing":{"margin":{"top":"4px"}}}} /-->
+				<!-- /wp:post-template -->
+
+				<!-- wp:query-no-results -->
+					<!-- wp:paragraph {"textColor":"secondary"} -->
+					<p class="has-secondary-color has-text-color">No notes match that search. Try a shorter word.</p>
+					<!-- /wp:paragraph -->
+				<!-- /wp:query-no-results -->
+
+				<!-- wp:query-pagination {"paginationArrow":"arrow","style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}},"layout":{"type":"flex","justifyContent":"space-between"}} -->
+					<!-- wp:query-pagination-previous {"label":"Newer"} /-->
+					<!-- wp:query-pagination-next {"label":"Older"} /-->
+				<!-- /wp:query-pagination -->
+			</div>
+			<!-- /wp:query -->
+		</main>
+		<!-- /wp:group -->
+	</div>
+	<!-- /wp:column -->
+
+</div>
+<!-- /wp:columns -->

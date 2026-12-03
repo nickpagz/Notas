@@ -1,172 +1,725 @@
 /**
  * Notas Theme Custom Styles
  *
- * Handles sidebar interactivity, current post highlighting, and mobile responsiveness
+ * The two-pane shell, the note list, and the mobile slide.
+ * Colours, type and block styles live in theme.json; this file only covers
+ * what blocks can't express.
  */
 
 /* ============================================
-   FULL WIDTH LAYOUT
+   TWO-PANE SHELL
    ============================================ */
 
-/* Establish height constraint chain starting from html */
-html {
-	height: 100vh !important;
+/* Scoped with :has() so this file is also safe as an editor style (see functions.php) */
+html:has(.notas-shell),
+body:has(.notas-shell) {
+	height: 100%;
 }
 
-/* Prevent body scroll - columns handle their own scrolling */
-body {
-	overflow: hidden !important;
-	height: 100% !important;
+body:has(.notas-shell) {
+	overflow: hidden;
 }
 
-/* Account for WordPress admin bar */
-body.admin-bar {
-	height: calc(100vh - 32px) !important;
-}
-
-/* Main container fills viewport */
-main.wp-block-group {
-	height: 100% !important;
-	overflow: hidden !important;
-	max-height: 100vh !important;
-}
-
-body.admin-bar main.wp-block-group {
-	max-height: calc(100vh - 32px) !important;
-}
-
-/* Columns container fills viewport */
-.wp-block-columns {
-	height: 100% !important;
-	max-height: 100vh !important;
-	min-height: 0 !important;
-	display: flex !important;
-	overflow: hidden !important;
+.notas-shell {
+	height: calc(100vh - var(--wp-admin--admin-bar--height, 0px));
+	height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
 	flex-wrap: nowrap !important;
+	align-items: stretch !important;
+	gap: 0 !important;
 }
 
-body.admin-bar .wp-block-columns {
-	max-height: calc(100vh - 32px) !important;
+.notas-shell > .wp-block-column {
+	box-sizing: border-box;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-color: var(--wp--preset--color--border) transparent;
+}
+
+:root {
+	--notas-sidebar-width: 340px;
+}
+
+.notas-sidebar {
+	flex: 0 0 var(--notas-sidebar-width) !important;
+}
+
+.notas-reader {
+	flex: 1 1 auto !important;
+	min-width: 0;
 }
 
 /* ============================================
-   SEARCH INPUT
+   COLLAPSIBLE SIDEBAR (desktop and tablet)
    ============================================ */
 
-.notas-search-input {
-	transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.notas-search-input:focus {
-	outline: none;
-	border-color: var(--wp--preset--color--accent) !important;
-	box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.1);
-}
-
-.notas-search-input::placeholder {
+.notas-sidebar-toggle {
+	position: fixed;
+	z-index: 10;
+	top: calc(var(--wp-admin--admin-bar--height, 0px) + 14px);
+	left: calc(var(--notas-sidebar-width) + 12px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
 	color: var(--wp--preset--color--secondary);
-	opacity: 0.6;
-}
-
-/* ============================================
-   POST LIST ITEM HOVER STATES
-   ============================================ */
-
-.note-list-item {
-	transition: background-color 0.2s ease;
 	cursor: pointer;
+	transition: left 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease, color 0.15s ease;
 }
 
-.note-list-item:hover {
-	background-color: var(--wp--preset--color--border);
+.notas-sidebar-toggle:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	color: var(--wp--preset--color--contrast);
 }
 
-.note-list-item .note-title a {
-	transition: color 0.2s ease;
+.notas-sidebar-toggle:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
 }
-
-/* ============================================
-   CURRENT POST HIGHLIGHTING
-   ============================================ */
-
-.note-list-item.is-current-post {
-	background-color: var(--wp--preset--color--accent);
-}
-
-/* ============================================
-   HOMEPAGE POST STYLING TO MATCH SINGLE
-   Make homepage post spacing match single template
-   Apply .is-layout-flow spacing to all child elements
-   ============================================ */
-
-.wp-block-query .wp-block-post-template > li > * {
-	margin-block-start: 24px;
-	margin-block-end: 0;
-}
-
-.note-list-item.is-current-post .note-title a {
-	color: #FFFFFF !important;
-}
-
-.note-list-item.is-current-post time,
-.note-list-item.is-current-post span {
-	color: rgba(255, 255, 255, 0.8) !important;
-}
-
-/* ============================================
-   DESKTOP LAYOUT (SIDE-BY-SIDE COLUMNS)
-   Only apply above mobile breakpoint
-   ============================================ */
 
 @media (min-width: 782px) {
 
-	/* ============================================
-	   SIDEBAR STICKY BEHAVIOR
-	   ============================================ */
-
-	.wp-block-columns > .wp-block-column:first-child {
-		max-width: 400px !important;
-		min-width: 280px !important;
-		flex: 0 1 400px !important;
-		align-self: stretch !important;
-		min-height: 0 !important;
-		overflow-y: auto !important;
-		overflow-x: hidden !important;
+	.notas-sidebar {
+		transition: flex-basis 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
 	}
 
-	/* ============================================
-	   POST CONTENT INDEPENDENT SCROLLING
-	   ============================================ */
+	/* Keep the list at full width while it slides away, so it doesn't reflow */
+	.notas-sidebar > * {
+		min-width: calc(var(--notas-sidebar-width) - 25px);
+	}
 
-	.wp-block-columns > .wp-block-column:last-child {
-		flex: 1 1 auto !important;
-		align-self: stretch !important;
-		min-height: 0 !important;
-		overflow-y: auto !important;
-		overflow-x: hidden !important;
+	.notas-sidebar-collapsed .notas-sidebar {
+		flex-basis: 0 !important;
+		padding-right: 0 !important;
+		padding-left: 0 !important;
+		border-right-width: 0 !important;
+		visibility: hidden;
+		transition: flex-basis 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.25s;
+	}
+
+	.notas-sidebar-collapsed .notas-sidebar-toggle {
+		left: 12px;
 	}
 
 }
 
 /* ============================================
-   CUSTOM SCROLLBAR (WEBKIT)
+   TOOLBAR: MENU AND SEARCH
    ============================================ */
 
-.wp-block-columns > .wp-block-column::-webkit-scrollbar {
-	width: 8px;
+/* Pulled left so the icons line up with the site title */
+.notas-toolbar {
+	min-height: 34px;
+	margin-left: -7px;
 }
 
-.wp-block-columns > .wp-block-column::-webkit-scrollbar-track {
+.notas-toolbar > .wp-block-notas-color-scheme-toggle {
+	flex: 0 0 auto;
+}
+
+/* Search (core Search block), collapsed to its icon until hovered,
+   focused or holding a query */
+.notas-search {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* Icon first; a closed field's extra width spills off the right, where it's clipped */
+.notas-search .wp-block-search__inside-wrapper {
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	width: 34px;
+	height: 34px;
+	overflow: hidden;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
 	background: transparent;
+	transition: width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s, background-color 0.15s ease 0.3s;
 }
 
-.wp-block-columns > .wp-block-column::-webkit-scrollbar-thumb {
-	background-color: var(--wp--preset--color--border);
+.notas-search .wp-block-search__inside-wrapper:hover,
+.notas-search .wp-block-search__inside-wrapper:focus-within,
+.notas-search .wp-block-search__inside-wrapper:has(.wp-block-search__input:not(:placeholder-shown)) {
+	width: 100%;
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	transition-delay: 0s;
+}
+
+.notas-search .wp-block-search__inside-wrapper:focus-within {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
+}
+
+.notas-search .wp-block-search__input {
+	height: 100%;
+	min-width: 0;
+	padding: 0 10px 0 0;
+	border: 0;
+	background: transparent;
+	color: var(--wp--preset--color--contrast);
+	font: inherit;
+}
+
+.notas-search .wp-block-search__input:focus {
+	outline: none;
+}
+
+/* The field's clear button, as a small grey circle */
+.notas-search .wp-block-search__input::-webkit-search-cancel-button {
+	width: 15px;
+	height: 15px;
+	margin: 0 0 0 6px;
+	background: var(--wp--preset--color--secondary);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M5.5 5.5l5 5M10.5 5.5l-5 5' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E") center / contain no-repeat;
+	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+}
+
+.notas-search .wp-block-search__input::placeholder {
+	color: var(--wp--preset--color--secondary);
+	opacity: 1;
+}
+
+.notas-search .wp-block-search__button {
+	order: -1;
+	display: flex;
+	flex: 0 0 34px;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+}
+
+.notas-search .wp-block-search__inside-wrapper:hover .wp-block-search__button,
+.notas-search .wp-block-search__inside-wrapper:focus-within .wp-block-search__button {
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-search .wp-block-search__button svg {
+	width: 18px;
+	height: 18px;
+	fill: currentColor;
+}
+
+/* Menu (core Navigation block): always collapsed; it opens as a panel
+   over the note list */
+.notas-toolbar > .notas-menu {
+	flex: 0 0 auto;
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 8px;
+	color: var(--wp--preset--color--secondary);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open svg {
+	width: 20px;
+	height: 20px;
+}
+
+.notas-menu .wp-block-navigation__responsive-container-open:focus-visible,
+.notas-menu .wp-block-navigation__responsive-container-close:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
+}
+
+/* The panel starts at the menu row, so the title and tagline stay in view,
+   and its close button sits exactly over the menu button. post-navigation.js
+   measures where that is when the menu opens. */
+.notas-menu .wp-block-navigation__responsive-container.is-menu-open {
+	top: var(--notas-menu-top, calc(var(--wp-admin--admin-bar--height, 0px) + 110px));
+	right: auto;
+	bottom: 0;
+	left: 0;
+	box-sizing: border-box;
+	width: var(--notas-sidebar-width);
+	padding: 0 12px 24px 12px;
+	border-right: 1px solid var(--wp--preset--color--border);
+	animation-name: notas-menu-fade;
+}
+
+/* A plain fade; the core panel also slides up, which would move the close button */
+@keyframes notas-menu-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+.notas-menu:has(.is-menu-open) .wp-block-navigation__responsive-container-open {
+	visibility: hidden;
+}
+
+html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-dialog {
+	position: static;
+	margin-top: 0;
+}
+
+.notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content {
+	align-items: stretch;
+	padding-top: 44px;
+}
+
+.notas-menu .wp-block-navigation__responsive-container-close {
+	top: 0;
+	right: auto;
+	left: var(--notas-menu-button-left, 13px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 8px;
+	color: var(--wp--preset--color--secondary);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-close:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 6%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-menu .wp-block-navigation__responsive-container-close svg {
+	width: 20px;
+	height: 20px;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation__container,
+.notas-menu .is-menu-open .wp-block-page-list {
+	gap: 0;
+	width: 100%;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item {
+	width: 100%;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item__content {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 9px 8px 10px !important;
+	border-radius: 8px;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item__content:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 5%, transparent);
+}
+
+.notas-menu .is-menu-open .wp-block-navigation-item__content:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: -2px;
+}
+
+.notas-menu .is-menu-open [aria-current="page"] {
+	background: var(--wp--preset--color--highlight);
+}
+
+/* ============================================
+   NOTE LIST
+   ============================================ */
+
+.notas-note-list {
+	margin-top: 20px;
+	transition: opacity 0.15s ease;
+}
+
+.notas-note-list.is-loading {
+	opacity: 0.55;
+}
+
+.notas-group + .notas-group {
+	margin-top: 12px;
+}
+
+/* A band across the sidebar that stays at the top while its notes scroll.
+   Sticky offsets start inside the sidebar's top padding, hence the negative top. */
+.notas-group__label {
+	position: sticky;
+	top: -28px;
+	z-index: 1;
+	margin: 0 -12px 4px;
+	padding: 5px 20px;
+	border-block: 1px solid var(--wp--preset--color--border);
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 4%, var(--wp--preset--color--surface));
+	color: var(--wp--preset--color--secondary);
+	font-size: var(--wp--preset--font-size--x-small);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	line-height: 1.6;
+	text-transform: uppercase;
+}
+
+.notas-group__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Hairline between rows, inset like Notes; hidden around the selected row */
+.note-list-item {
+	position: relative;
+}
+
+.note-list-item + .note-list-item::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 8px;
+	left: 8px;
+	border-top: 1px solid var(--wp--preset--color--border);
+}
+
+.note-list-item.is-current-post::before,
+.note-list-item.is-current-post + .note-list-item::before {
+	display: none;
+}
+
+.note-list-item a {
+	display: block;
+	padding: 9px 8px 10px;
+	border-radius: 8px;
+	color: inherit;
+	text-decoration: none;
+}
+
+/* On the row, not the link, so it stays lit over the trash button */
+.note-list-item:hover a {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 5%, transparent);
+}
+
+.note-list-item a:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: -2px;
+}
+
+.note-list-item__title {
+	display: block;
+	overflow: hidden;
+	color: var(--wp--preset--color--contrast);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.35;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.note-list-item__meta {
+	display: block;
+	overflow: hidden;
+	margin-top: 1px;
+	color: var(--wp--preset--color--secondary);
+	font-size: var(--wp--preset--font-size--small);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.note-list-item time {
+	margin-right: 6px;
+	color: var(--wp--preset--color--contrast);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Drafts are only listed for their author (and editors) */
+.note-list-item__draft {
+	margin-right: 6px;
+	padding: 0 5px;
 	border-radius: 4px;
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 8%, transparent);
+	color: var(--wp--preset--color--contrast);
+	font-size: var(--wp--preset--font-size--x-small);
+	font-weight: 600;
 }
 
-.wp-block-columns > .wp-block-column::-webkit-scrollbar-thumb:hover {
-	background-color: var(--wp--preset--color--secondary);
+.note-list-item mark {
+	background: var(--wp--preset--color--highlight);
+	color: inherit;
+}
+
+.note-list-item.is-current-post a {
+	background: var(--wp--preset--color--highlight);
+}
+
+.note-list-item.is-current-post .note-list-item__meta {
+	color: color-mix(in srgb, var(--wp--preset--color--contrast) 72%, var(--wp--preset--color--highlight));
+}
+
+/* Move to Trash (see note-trash.js), on notes the user may delete:
+   shown on the open note, and on others when hovered */
+.note-list-item.can-trash a {
+	padding-right: 40px;
+}
+
+.note-list-item__trash {
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+	opacity: 0;
+	transform: translateY(-50%);
+	transition: opacity 0.15s ease;
+}
+
+.note-list-item:hover .note-list-item__trash,
+.note-list-item.is-current-post .note-list-item__trash,
+.note-list-item__trash:focus-visible {
+	opacity: 1;
+}
+
+/* Touch screens can't hover, so every row shows it there */
+@media (hover: none) {
+
+	.note-list-item__trash {
+		opacity: 1;
+	}
+
+}
+
+.note-list-item__trash:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 9%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.note-list-item__trash:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: -2px;
+}
+
+.note-list-item.is-current-post .note-list-item__trash {
+	color: color-mix(in srgb, var(--wp--preset--color--contrast) 72%, var(--wp--preset--color--highlight));
+}
+
+.note-list-item.is-trashing {
+	opacity: 0.4;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
+}
+
+/* "Moved to the Trash" with Undo, at the foot of the sidebar */
+.notas-toast {
+	position: fixed;
+	z-index: 30;
+	bottom: 12px;
+	left: 12px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: calc(var(--notas-sidebar-width) - 24px);
+	padding: 9px 9px 9px 14px;
+	border-radius: 10px;
+	background: var(--wp--preset--color--contrast);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+	color: var(--wp--preset--color--base);
+	font-size: var(--wp--preset--font-size--small);
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(8px);
+	transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
+}
+
+.notas-toast.is-visible {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	transition-delay: 0s;
+}
+
+.notas-toast__text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.notas-toast__undo {
+	flex: none;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--wp--preset--color--base) 16%, transparent);
+	color: var(--wp--preset--color--base);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.notas-toast__undo:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--base) 26%, transparent);
+}
+
+.notas-toast__undo:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 2px;
+}
+
+.notas-list-empty {
+	margin: 0;
+	padding: 4px 8px 0;
+	color: var(--wp--preset--color--secondary);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.notas-list-status {
+	display: none;
+	margin: 0;
+	padding: 8px 8px 16px;
+}
+
+.notas-list-status.is-visible {
+	display: block;
+}
+
+/* ============================================
+   READER
+   ============================================ */
+
+.notas-reader {
+	transition: opacity 0.15s ease;
+}
+
+.notas-reader.is-loading {
+	opacity: 0.5;
+}
+
+.notas-reader [tabindex="-1"]:focus {
+	outline: none;
+}
+
+.notas-reader.is-entering .notas-note {
+	animation: notas-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes notas-enter {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+
+/* Tags as small grey chips */
+.notas-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.notas-tags .wp-block-post-terms__separator {
+	display: none;
+}
+
+.notas-tags a {
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: var(--wp--preset--color--surface);
+}
+
+.notas-tags a:hover {
+	color: var(--wp--preset--color--contrast);
+}
+
+/* Previous and Next, under the note (they follow the note list's order) */
+.notas-adjacent {
+	gap: 24px;
+}
+
+.notas-adjacent:not(:has(a)) {
+	display: none;
+}
+
+.notas-adjacent .wp-block-post-navigation-link {
+	min-width: 0;
+	max-width: 50%;
+}
+
+.notas-adjacent .post-navigation-link-next {
+	margin-left: auto;
+}
+
+.notas-adjacent a {
+	display: block;
+	color: var(--wp--preset--color--contrast);
+	text-decoration: none;
+}
+
+.notas-adjacent .post-navigation-link__label {
+	display: block;
+	color: var(--wp--preset--color--secondary);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.notas-adjacent .post-navigation-link__title {
+	display: block;
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.notas-adjacent a:hover .post-navigation-link__title {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* Archive and search listings */
+.notas-listing__items > li + li {
+	margin-top: 20px;
+	padding-top: 20px;
+	border-top: 1px solid var(--wp--preset--color--border);
+}
+
+.notas-listing .wp-block-post-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.notas-listing .wp-block-post-title a:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* Post editor canvas: give the note the reader's side margins */
+.editor-styles-wrapper .is-root-container.wp-block-post-content {
+	padding-right: clamp(20px, 5vw, 64px);
+	padding-left: clamp(20px, 5vw, 64px);
 }
 
 /* ============================================
@@ -179,89 +732,19 @@ body.admin-bar .wp-block-columns {
 
 .mobile-back-link a {
 	color: var(--wp--preset--color--accent);
-	text-decoration: none;
 	font-weight: 600;
+	text-decoration: none;
 }
 
-/* ============================================
-   RESPONSIVE DESIGN: MOBILE
-   ============================================ */
-
-@media (max-width: 781px) {
-
-	/* Restore body scroll on mobile */
-	body {
-		overflow: visible;
-		height: auto;
-	}
-
-	body.admin-bar {
-		height: auto;
-	}
-
-	/* Show back link on mobile */
-	.mobile-back-link {
-		display: block;
-	}
-
-	/* Two-column container for slide transitions */
-	.wp-block-columns {
-		display: flex;
-		width: 200vw;
-		height: auto;
-		transition: transform 0.3s ease;
-		flex-wrap: nowrap;
-		overflow-x: hidden;
-	}
-
-	/* Default state: show sidebar (list view) */
-	body:not(.single):not(.page) .wp-block-columns {
-		transform: translateX(0);
-	}
-
-	/* Single/page state: show content (slide left) */
-	body.single .wp-block-columns,
-	body.page .wp-block-columns {
-		transform: translateX(-100vw);
-	}
-
-	/* Sidebar column: full viewport width on mobile */
-	.wp-block-columns > .wp-block-column:first-child {
-		width: 100vw !important;
-		flex-basis: 100vw !important;
-		min-width: 100vw;
-		max-width: none;
-		max-height: 100vh;
-		height: auto;
-		overflow-y: auto;
-		position: relative;
-		border-right: none !important;
-		padding-left: var(--wp--preset--spacing--40) !important;
-		padding-right: var(--wp--preset--spacing--40) !important;
-		box-sizing: border-box !important;
-	}
-
-	/* Content column: full viewport width on mobile */
-	.wp-block-columns > .wp-block-column:last-child {
-		width: 100vw !important;
-		flex-basis: 100vw !important;
-		min-width: 100vw;
-		height: auto;
-		padding-left: var(--wp--preset--spacing--40) !important;
-		padding-right: var(--wp--preset--spacing--40) !important;
-		box-sizing: border-box !important;
-	}
-
-	/* Group headers smaller on mobile */
-	.note-list-item h3 {
-		font-size: 0.625rem;
-	}
-
-	/* Note items slightly smaller padding on mobile */
-	.note-list-item {
-		padding: var(--wp--preset--spacing--20) !important;
-	}
-
+.mobile-back-link a::before {
+	content: "";
+	display: inline-block;
+	width: 0.5em;
+	height: 0.5em;
+	margin-right: 0.4em;
+	border-bottom: 2px solid currentColor;
+	border-left: 2px solid currentColor;
+	transform: translateY(-0.08em) rotate(45deg);
 }
 
 /* ============================================
@@ -270,26 +753,99 @@ body.admin-bar .wp-block-columns {
 
 @media (min-width: 782px) and (max-width: 1024px) {
 
-	/* Narrower sidebar on tablets */
-	.wp-block-columns > .wp-block-column:first-child {
-		flex: 0 1 340px;
-		max-width: 340px;
-		min-width: 280px;
+	:root {
+		--notas-sidebar-width: 290px;
 	}
 
 }
 
 /* ============================================
-   RESPONSIVE DESIGN: INTERMEDIATE DESKTOP
+   RESPONSIVE DESIGN: MOBILE
+   Both panes sit side by side in a 200vw strip; opening a note slides it left.
    ============================================ */
 
-@media (min-width: 1025px) and (max-width: 1280px) {
+@media (max-width: 781px) {
 
-	/* Intermediate sidebar width for smaller desktop screens */
-	.wp-block-columns > .wp-block-column:first-child {
-		flex: 0 1 360px;
-		max-width: 360px;
-		min-width: 300px;
+	.notas-shell {
+		width: 200vw;
+		transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	body:not(.home) .notas-shell {
+		transform: translateX(-100vw);
+	}
+
+	.notas-shell > .wp-block-column {
+		flex: 0 0 100vw !important;
+		width: 100vw;
+	}
+
+	.notas-sidebar {
+		border-right: 0 !important;
+		padding-top: 20px !important;
+	}
+
+	.notas-group__label {
+		top: -20px;
+	}
+
+	.notas-toast {
+		right: 12px;
+		width: auto;
+	}
+
+	.notas-menu .wp-block-navigation__responsive-container.is-menu-open {
+		width: 100vw;
+		border-right: 0;
+	}
+
+	/* On phones the list/note slide replaces the collapsible sidebar */
+	.notas-sidebar-toggle {
+		display: none;
+	}
+
+	.notas-reader {
+		padding-top: 0 !important;
+		padding-right: 20px !important;
+		padding-left: 20px !important;
+	}
+
+	/* Smaller on phones, the size of a title in the note list */
+	.notas-adjacent .post-navigation-link__title {
+		font-size: 0.9375rem;
+	}
+
+	/* Sticky bar with the way back */
+	.mobile-back-link {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		min-height: 48px;
+		margin: 0 -20px;
+		padding: 0 20px;
+		background: color-mix(in srgb, var(--wp--preset--color--base) 92%, transparent);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+	}
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.notas-shell,
+	.notas-reader,
+	.notas-note-list,
+	.notas-sidebar,
+	.notas-sidebar-collapsed .notas-sidebar,
+	.notas-sidebar-toggle,
+	.notas-toast {
+		transition: none;
+	}
+
+	.notas-reader.is-entering .notas-note {
+		animation: none;
 	}
 
 }
@@ -300,21 +856,27 @@ body.admin-bar .wp-block-columns {
 
 @media print {
 
-	/* Hide sidebar when printing */
-	.wp-block-columns > .wp-block-column:first-child {
+	html:has(.notas-shell),
+	body:has(.notas-shell) {
+		height: auto;
+		overflow: visible;
+	}
+
+	.notas-sidebar,
+	.notas-sidebar-toggle,
+	.mobile-back-link,
+	.notas-adjacent {
 		display: none;
 	}
 
-	/* Content full width */
-	.wp-block-columns > .wp-block-column:last-child {
-		width: 100% !important;
-		max-width: 100% !important;
+	.notas-shell {
+		height: auto;
+	}
+
+	.notas-reader {
 		flex-basis: 100% !important;
-	}
-
-	/* Hide mobile back link */
-	.mobile-back-link {
-		display: none;
+		overflow: visible;
+		padding: 0 !important;
 	}
 
 }

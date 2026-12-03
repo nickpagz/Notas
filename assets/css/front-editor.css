@@ -1,0 +1,309 @@
+/**
+ * Notas Theme - Front-end editing
+ *
+ * The Edit button, the editing bar, the on-demand block settings panel,
+ * and small fixes so blocks sit in the note as they do when reading.
+ */
+
+/* ============================================
+   EDIT BAR (top right of the reading pane)
+   ============================================ */
+
+.notas-edit-bar {
+	position: fixed;
+	z-index: 30;
+	top: calc(var(--wp-admin--admin-bar--height, 0px) + 12px);
+	right: 20px;
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	font-family: var(--wp--preset--font-family--body);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+.notas-edit-bar[hidden] {
+	display: none;
+}
+
+/* While the editor loads for the first time */
+.notas-edit-bar .notas-edit-bar__button.is-busy {
+	animation: notas-editor-loading 0.9s ease-in-out infinite alternate;
+	pointer-events: none;
+}
+
+@keyframes notas-editor-loading {
+	to {
+		opacity: 0.35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.notas-edit-bar .notas-edit-bar__button.is-busy {
+		animation: none;
+		opacity: 0.5;
+	}
+
+}
+
+.notas-edit-bar.is-editing {
+	padding: 4px 4px 4px 12px;
+	border: 1px solid var(--wp--preset--color--border);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--wp--preset--color--base) 92%, transparent);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.06);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+}
+
+/* Styled here too: the editor's component styles only load once editing starts */
+.notas-edit-bar .components-button {
+	display: inline-flex;
+	align-items: center;
+	margin: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.notas-edit-bar .components-button svg {
+	fill: none;
+}
+
+.notas-edit-bar .notas-edit-bar__button.components-button {
+	width: 32px;
+	min-width: 32px;
+	height: 32px;
+	padding: 0;
+	justify-content: center;
+	border-radius: 8px;
+	color: var(--wp--preset--color--secondary);
+}
+
+.notas-edit-bar .notas-edit-bar__button.components-button:hover,
+.notas-edit-bar .notas-edit-bar__button.components-button.is-pressed,
+.notas-edit-bar .notas-edit-bar__button.components-button.is-pressed:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 8%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+/* Rings for the keyboard only, not after a click */
+.notas-edit-bar .components-button:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.notas-edit-bar .components-button:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
+	box-shadow: none;
+}
+
+.notas-edit-bar .components-button.is-primary {
+	height: 32px;
+	padding: 0 14px;
+	border-radius: 8px;
+	background: var(--wp--preset--color--contrast);
+	color: var(--wp--preset--color--base);
+	font-weight: 600;
+}
+
+.notas-edit-bar .components-button.is-primary:hover:not(:disabled) {
+	background: var(--wp--preset--color--secondary);
+	color: var(--wp--preset--color--base);
+}
+
+.notas-edit-bar .components-button.is-tertiary {
+	height: 32px;
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-edit-bar__status {
+	min-width: 4.5em;
+	margin-right: 4px;
+	color: var(--wp--preset--color--secondary);
+	white-space: nowrap;
+}
+
+.notas-edit-bar__status.is-error,
+.notas-edit-bar__status.is-conflict,
+.notas-edit-bar__status.is-load-error {
+	color: #c9372c;
+	font-weight: 600;
+}
+
+/* ============================================
+   NEW NOTE (sidebar header)
+   ============================================ */
+
+.notas-masthead {
+	position: relative;
+}
+
+.notas-masthead .notas-compose.components-button {
+	position: absolute;
+	top: -4px;
+	right: 4px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+}
+
+.notas-masthead .notas-compose.components-button:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 7%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.notas-masthead .notas-compose.components-button:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 0;
+	box-shadow: none;
+}
+
+.notas-masthead .notas-compose svg {
+	fill: none;
+}
+
+.notas-masthead .notas-compose.is-busy {
+	animation: notas-editor-loading 0.9s ease-in-out infinite alternate;
+	pointer-events: none;
+}
+
+/* A new note has no dates or tags yet */
+.notas-is-new .notas-reader .wp-block-post-date,
+.notas-is-new .notas-reader .notas-published,
+.notas-is-new .notas-reader .notas-tags,
+.notas-is-new .notas-reader .notas-adjacent {
+	display: none;
+}
+
+/* ============================================
+   BLOCK SETTINGS PANEL (on demand)
+   ============================================ */
+
+.notas-front-editor .notas-inspector {
+	/* Beats the editor's global [role="region"] { position: relative } */
+	position: fixed;
+	z-index: 20;
+	top: calc(var(--wp-admin--admin-bar--height, 0px) + 60px);
+	right: 12px;
+	bottom: 12px;
+	width: 300px;
+	overflow-y: auto;
+	/* Always light, like the block toolbar: the WordPress controls inside
+	   draw dark text and white fields, so they need a light panel even in
+	   dark mode */
+	border: 1px solid #e0e0e0;
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 8px 28px rgb(0 0 0 / 0.08);
+	color: #1e1e1e;
+	color-scheme: light;
+}
+
+/* Section headings at the size they are in wp-admin, like "Advanced" */
+.notas-front-editor .notas-inspector .components-tools-panel-header .components-heading {
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.notas-front-editor .notas-inspector[hidden] {
+	display: none;
+}
+
+.notas-inspector-open .notas-reader {
+	padding-right: 336px !important;
+}
+
+/* ============================================
+   EDITING THE NOTE
+   ============================================ */
+
+/* Editor highlights and buttons in the theme's accent, not wp-admin blue */
+html.notas-is-editing,
+html.notas-is-editing body {
+	--wp-admin-theme-color: var(--wp--preset--color--accent);
+	--wp-admin-theme-color--rgb: 154, 103, 0;
+	/* WordPress 7.1's design system tokens, which the components read first */
+	--wpds-color-stroke-focus: var(--wp--preset--color--accent);
+	--wpds-color-foreground-interactive-brand: var(--wp--preset--color--accent);
+	--wpds-color-foreground-interactive-brand-strong: var(--wp--preset--color--accent);
+	--wpds-color-foreground-interactive-brand-active: var(--wp--preset--color--accent);
+	--wp-admin-theme-color-darker-10: color-mix(in srgb, var(--wp--preset--color--accent) 88%, #000);
+	--wp-admin-theme-color-darker-20: color-mix(in srgb, var(--wp--preset--color--accent) 76%, #000);
+}
+
+.notas-is-editing .notas-reader .wp-block-post-title[contenteditable] {
+	outline: none;
+	cursor: text;
+}
+
+.notas-is-editing .notas-reader .wp-block-post-title[contenteditable]:empty::before {
+	content: attr(data-placeholder);
+	color: var(--wp--preset--color--secondary);
+}
+
+/* Blocks sit one level deeper in the editor; give them the note's rhythm */
+.notas-editor-canvas .is-root-container > * + * {
+	margin-block-start: var(--wp--style--block-gap, 1em);
+}
+
+.notas-editor-canvas .is-root-container > * {
+	margin-block-end: 0;
+}
+
+.notas-editor-canvas .is-root-container {
+	padding-bottom: 40vh;
+}
+
+/* No browser focus ring on the text you're typing in, as in wp-admin */
+.notas-editor-canvas [contenteditable="true"]:focus {
+	outline: none;
+}
+
+/* A quiet hairline around the selected block instead of wp-admin's blue */
+.notas-editor-canvas .block-editor-block-list__block.is-selected:not(.has-child-selected)::after,
+.notas-editor-canvas .block-editor-block-list__block:not([contenteditable]):focus::after {
+	border-radius: 4px;
+	box-shadow: 0 0 0 1px var(--wp--preset--color--border);
+}
+
+/* Hide the mobile back bar's link while editing; Done brings it back */
+.notas-is-editing .mobile-back-link a {
+	visibility: hidden;
+}
+
+@media (max-width: 781px) {
+
+	.notas-edit-bar {
+		right: 12px;
+	}
+
+	/* Phones show the list on the home page; the note (and its Edit button) is off to the right */
+	body.home .notas-edit-bar--launcher {
+		display: none;
+	}
+
+	.notas-inspector {
+		top: auto;
+		left: 12px;
+		right: 12px;
+		width: auto;
+		max-height: 55vh;
+	}
+
+	.notas-inspector-open .notas-reader {
+		padding-right: 20px !important;
+	}
+
+}

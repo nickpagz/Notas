@@ -1,51 +1,42 @@
 <?php
 /**
- * Title: Sidebar Grouped Posts
+ * Title: Note List Sidebar
  * Slug: notas/sidebar-grouped-posts
  * Categories: notas
  * Inserter: no
  *
- * Posts are loaded via AJAX with infinite scroll for better performance
+ * Masthead, search and the date-grouped note list. Notes load via AJAX
+ * with infinite scroll; see assets/js/search.js.
  *
  * @package Notas
  */
 ?>
+<!-- wp:group {"className":"notas-masthead","style":{"spacing":{"padding":{"right":"8px","left":"8px"},"blockGap":"0"}},"layout":{"type":"default"}} -->
+<div class="wp-block-group notas-masthead" style="padding-right:8px;padding-left:8px">
+	<!-- wp:site-title {"level":0} /-->
 
-<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}},"layout":{"type":"flex","orientation":"vertical"}} -->
-<div class="wp-block-group">
+	<!-- wp:site-tagline {"style":{"spacing":{"margin":{"top":"2px"}}}} /-->
 
-	<!-- Site Title -->
-	<!-- wp:site-title {"level":2,"style":{"typography":{"fontSize":"1.5rem","fontWeight":"700"}}} /-->
+	<!-- wp:group {"className":"notas-toolbar","style":{"spacing":{"margin":{"top":"14px"},"blockGap":"4px"}},"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+	<div class="wp-block-group notas-toolbar" style="margin-top:14px">
+		<!-- wp:navigation {"overlayMenu":"always","icon":"menu","overlayBackgroundColor":"surface","overlayTextColor":"contrast","className":"notas-menu","layout":{"type":"flex","orientation":"vertical"}} /-->
 
-	<!-- wp:spacer {"height":"var:preset|spacing|30"} -->
-	<div style="height:var(--wp--preset--spacing--30)" aria-hidden="true" class="wp-block-spacer"></div>
-	<!-- /wp:spacer -->
+		<!-- wp:notas/color-scheme-toggle /-->
 
-	<!-- Search Field -->
-	<div class="notas-search-container" style="position:relative">
-		<input type="search" id="notas-search-input" class="notas-search-input" placeholder="<?php esc_attr_e( 'Search posts...', 'notas' ); ?>" style="width:100%;padding:var(--wp--preset--spacing--30);border:1px solid var(--wp--preset--color--border);border-radius:8px;font-size:0.9375rem;font-family:var(--wp--preset--font-family--system);background:var(--wp--preset--color--base);color:var(--wp--preset--color--contrast)" />
-		<span class="notas-search-spinner" style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--wp--preset--color--secondary)">🔍</span>
+		<!-- wp:search {"label":"Search notes","showLabel":false,"placeholder":"Search","buttonText":"Search","buttonPosition":"button-inside","buttonUseIcon":true,"className":"notas-search"} /-->
 	</div>
-
-	<!-- wp:spacer {"height":"var:preset|spacing|20"} -->
-	<div style="height:var(--wp--preset--spacing--20)" aria-hidden="true" class="wp-block-spacer"></div>
-	<!-- /wp:spacer -->
-
-	<!-- Posts Container (loaded via AJAX) -->
-	<div id="notas-posts-container">
-		<!-- Posts will be loaded here via JavaScript -->
-	</div>
-	<!-- /notas-posts-container -->
-
-	<!-- Loading Indicator -->
-	<div id="notas-loading-indicator" style="display:none;text-align:center;padding:var(--wp--preset--spacing--40);color:var(--wp--preset--color--secondary);font-size:0.875rem">
-		Loading more posts...
-	</div>
-
-	<!-- End Message -->
-	<div id="notas-end-message" style="display:none;text-align:center;padding:var(--wp--preset--spacing--40);color:var(--wp--preset--color--secondary);font-size:0.875rem">
-		No more posts to load
-	</div>
-
+	<!-- /wp:group -->
 </div>
 <!-- /wp:group -->
+
+<!-- wp:group {"anchor":"notas-posts-container","className":"notas-note-list","layout":{"type":"default"}} -->
+<div id="notas-posts-container" class="wp-block-group notas-note-list"></div>
+<!-- /wp:group -->
+
+<!-- wp:paragraph {"anchor":"notas-loading-indicator","className":"notas-list-status","textColor":"secondary","fontSize":"small"} -->
+<p id="notas-loading-indicator" class="notas-list-status has-secondary-color has-text-color has-small-font-size"><?php esc_html_e( 'Loading more notes…', 'notas' ); ?></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph {"anchor":"notas-end-message","className":"notas-list-status","textColor":"secondary","fontSize":"small"} -->
+<p id="notas-end-message" class="notas-list-status has-secondary-color has-text-color has-small-font-size"><?php esc_html_e( 'That’s every note.', 'notas' ); ?></p>
+<!-- /wp:paragraph -->
