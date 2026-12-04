@@ -1,0 +1,36 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Notas",
+		"description": "Try the Notas theme with a notebook of sample notes. You're logged in, so you can edit, add and trash notes too.",
+		"author": "nickpagz",
+		"categories": [ "Themes" ]
+	},
+	"landingPage": "/",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"login": true,
+	"steps": [
+		{
+			"step": "installTheme",
+			"themeData": {
+				"resource": "git:directory",
+				"url": "https://github.com/nickpagz/Notas",
+				"ref": "trunk",
+				"refType": "branch",
+				"path": "/"
+			},
+			"options": {
+				"activate": true,
+				"importStarterContent": false,
+				"targetFolderName": "notas"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require '/wordpress/wp-load.php'; require get_theme_file_path( 'playground/sample-content.php' );"
+		}
+	]
+}
