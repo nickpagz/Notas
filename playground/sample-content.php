@@ -80,7 +80,7 @@ $notes  = array(
 		array(
 			'Notas is a WordPress theme that turns a blog into a notebook: your notes in a list on the left, the one you’re reading on the right. The list is ordered by when each note was last edited, so whatever you’re working on stays at the top.',
 			'## Things to try',
-			'[] Open another note from the list. The page doesn’t reload. | Search your notes with the magnifier at the top. | Switch to dark mode with the moon. | x Tick a box like this one. Ticks are saved. | Press the pencil at the top right to edit this note, or the button beside the site title to start a new one. | Hover over a note in the list and move it to the Trash, then press Undo.',
+			'[] Open another note from the list. The page doesn’t reload. | Search your notes with the magnifier at the top. | Switch to dark mode with the moon. | x Tick a box like this one. Ticks are saved. | Press the pencil at the top right to edit this note, or the button beside the site title to start a new one. | Hover over a note in the list and move it to the Trash, then press Undo. | Leave a comment under a note.',
 			'You’re logged in as an administrator in this demo. Everything you do stays in your browser and disappears when you close the tab.',
 		),
 	),
@@ -178,6 +178,7 @@ $notes  = array(
 $now      = time();
 $midnight = ( new DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
 
+$note_ids = array();
 foreach ( $notes as $note ) {
 	list( $title, $minutes_ago, $lines ) = $note;
 
@@ -188,13 +189,39 @@ foreach ( $notes as $note ) {
 	$date_gmt = gmdate( 'Y-m-d H:i:s', $timestamp );
 
 	// A new post's last-edited date is its publish date
-	wp_insert_post(
+	$note_ids[ $title ] = wp_insert_post(
 		array(
 			'post_title'    => $title,
 			'post_content'  => notas_playground_blocks( $lines ),
 			'post_status'   => 'publish',
 			'post_date'     => get_date_from_gmt( $date_gmt ),
 			'post_date_gmt' => $date_gmt,
+		)
+	);
+}
+
+// A few comments; true at the end makes it the author's reply to the one before.
+// Adding comments leaves the notes' last-edited dates alone.
+$comments = array(
+	array( 'Sourdough, attempt four', 'Maya', 'That crumb sounds great. Do you shape it straight out of the fridge, or let it warm up first?', 11 * $day ),
+	array( 'Sourdough, attempt four', 'Notas', 'Straight out of the fridge. It’s much easier to score when it’s cold.', 11 * $day - 90, true ),
+	array( 'Sourdough, attempt four', 'Tom', 'Saving this. My attempt three looked a lot like your attempt three.', 9 * $day ),
+	array( 'Weekend in Lisbon', 'Inês', 'Go early for tram 28, before nine if you can. And don’t skip the custard tarts.', 2 * $day ),
+);
+$last_comment = 0;
+foreach ( $comments as $comment ) {
+	$date_gmt     = gmdate( 'Y-m-d H:i:s', $now - $comment[3] * $minute );
+	$is_reply     = ! empty( $comment[4] );
+	$last_comment = wp_insert_comment(
+		array(
+			'comment_post_ID'  => $note_ids[ $comment[0] ],
+			'comment_author'   => $comment[1],
+			'comment_content'  => $comment[2],
+			'comment_parent'   => $is_reply ? $last_comment : 0,
+			'user_id'          => $is_reply ? 1 : 0,
+			'comment_approved' => 1,
+			'comment_date'     => get_date_from_gmt( $date_gmt ),
+			'comment_date_gmt' => $date_gmt,
 		)
 	);
 }

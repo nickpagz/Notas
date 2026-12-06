@@ -78,6 +78,12 @@ if ( ! function_exists( 'notas_enqueue_assets' ) ) :
 			)
 		);
 
+		// Reply links in threaded comments. Core only loads this on notes open
+		// for comments, and notes after the first arrive by AJAX navigation.
+		if ( get_option( 'thread_comments' ) ) {
+			wp_enqueue_script( 'comment-reply' );
+		}
+
 		// Localize script with AJAX URL
 		wp_localize_script(
 			'notas-search',

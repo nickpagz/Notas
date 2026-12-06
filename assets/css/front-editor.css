@@ -179,11 +179,12 @@
 	pointer-events: none;
 }
 
-/* A new note has no dates or tags yet */
+/* A new note has no dates, tags or comments yet */
 .notas-is-new .notas-reader .wp-block-post-date,
 .notas-is-new .notas-reader .notas-published,
 .notas-is-new .notas-reader .notas-tags,
-.notas-is-new .notas-reader .notas-adjacent {
+.notas-is-new .notas-reader .notas-adjacent,
+.notas-is-new .notas-reader .notas-comments {
 	display: none;
 }
 
