@@ -1,0 +1,29 @@
+# Deploy to WordPress.com (GitHub Deployments, Advanced mode)
+#
+# Each push to trunk packages the theme without the files listed in
+# .distignore, as bin/build.sh does for the release zip, and uploads it as
+# the "wpcom" artifact. WordPress.com copies that into wp-content/themes/notas.
+name: Deploy to WordPress.com
+
+on:
+  push:
+    branches:
+      - trunk
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Package the theme
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Copy the theme without development files
+        run: rsync -a --exclude-from=.distignore ./ "$RUNNER_TEMP/notas/"
+
+      - name: Upload the artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpcom
+          path: ${{ runner.temp }}/notas
