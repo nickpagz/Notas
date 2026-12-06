@@ -17,6 +17,7 @@ require_once get_theme_file_path( 'inc/checklist.php' );
 require_once get_theme_file_path( 'inc/front-editor.php' );
 require_once get_theme_file_path( 'inc/color-scheme.php' );
 require_once get_theme_file_path( 'inc/note-trash.php' );
+require_once get_theme_file_path( 'inc/follow-ups.php' );
 
 // Register custom block pattern category
 if ( ! function_exists( 'notas_register_patterns' ) ) :
@@ -139,142 +140,237 @@ if ( ! function_exists( 'notas_body_classes' ) ) :
 endif;
 add_filter( 'body_class', 'notas_body_classes' );
 
-// Build one page of the date-grouped note list
-if ( ! function_exists( 'notas_get_note_list' ) ) :
-	function notas_get_note_list( $search_query = '', $current_post_id = 0, $offset = 0, $per_page = 30 ) {
-		// Get posts
-		$args = array(
-			'posts_per_page' => $per_page,
-			'offset'         => $offset,
-			'post_type'      => 'post',
-			'post_status'    => 'publish',
-			'orderby'        => 'modified',
-			'order'          => 'DESC',
-		);
-
-		// Add search query if provided
-		if ( ! empty( $search_query ) ) {
-			$args['s'] = $search_query;
-		}
-
-		// Writers also see their drafts (editors see everyone's), marked "Draft"
-		$with_drafts = current_user_can( 'edit_posts' );
-		if ( $with_drafts ) {
-			$args['post_status']      = array( 'publish', 'draft', 'pending' );
-			$args['suppress_filters'] = false;
-			add_filter( 'posts_where', 'notas_note_list_draft_scope' );
-		}
-
-		// Get total count for pagination
-		$count_args = $args;
-		$count_args['posts_per_page'] = -1;
-		$count_args['fields'] = 'ids';
-		unset( $count_args['offset'] );
-		$all_posts = get_posts( $count_args );
-		$total_posts = count( $all_posts );
-
-		$posts = get_posts( $args );
-
-		if ( $with_drafts ) {
-			remove_filter( 'posts_where', 'notas_note_list_draft_scope' );
-		}
-
-		// Group posts by calendar day in the site's timezone
-		$today  = new DateTimeImmutable( 'today', wp_timezone() );
-		$groups = array(
+// The note list's date bands, newest first: label and how a note's time shows in it
+if ( ! function_exists( 'notas_note_list_bands' ) ) :
+	function notas_note_list_bands() {
+		return array(
 			'today'            => array(
 				'label'  => __( 'Today', 'notas' ),
 				'format' => get_option( 'time_format' ),
-				'posts'  => array(),
 			),
 			'yesterday'        => array(
 				'label'  => __( 'Yesterday', 'notas' ),
 				'format' => get_option( 'time_format' ),
-				'posts'  => array(),
 			),
 			'previous_7_days'  => array(
 				'label'  => __( 'Previous 7 Days', 'notas' ),
 				'format' => 'l',
-				'posts'  => array(),
 			),
 			'previous_30_days' => array(
 				'label'  => __( 'Previous 30 Days', 'notas' ),
 				'format' => 'M j',
-				'posts'  => array(),
 			),
 			'older'            => array(
 				'label'  => __( 'Older', 'notas' ),
 				'format' => 'M j, Y',
-				'posts'  => array(),
+			),
+		);
+	}
+endif;
+
+// Which band a date falls in, by calendar day in the site's timezone
+if ( ! function_exists( 'notas_note_list_band' ) ) :
+	function notas_note_list_band( $date ) {
+		static $today = null;
+		if ( null === $today ) {
+			$today = new DateTimeImmutable( 'today', wp_timezone() );
+		}
+
+		$diff_days = $date ? (int) $today->diff( $date->setTime( 0, 0 ) )->days : PHP_INT_MAX;
+
+		if ( 0 === $diff_days ) {
+			return 'today';
+		} elseif ( 1 === $diff_days ) {
+			return 'yesterday';
+		} elseif ( $diff_days <= 7 ) {
+			return 'previous_7_days';
+		} elseif ( $diff_days <= 30 ) {
+			return 'previous_30_days';
+		}
+		return 'older';
+	}
+endif;
+
+/**
+ * One row of the note list. Styling lives in assets/css/custom.css.
+ *
+ * @param WP_Post $post The note.
+ * @param array   $args {
+ *     @type int                $current_post_id The note in the reader.
+ *     @type string             $search_query    Search term to highlight.
+ *     @type DateTimeImmutable  $date            Date to show; defaults to the note's last edit.
+ *     @type int                $follow_ups      Number of follow-ups, for a parent in the grouped list.
+ *     @type bool               $expanded        Whether those follow-ups are showing.
+ *     @type string             $class           Extra classes for the row.
+ * }
+ */
+if ( ! function_exists( 'notas_render_note_list_item' ) ) :
+	function notas_render_note_list_item( $post, $args = array() ) {
+		$args = wp_parse_args(
+			$args,
+			array(
+				'current_post_id' => 0,
+				'search_query'    => '',
+				'date'            => null,
+				'follow_ups'      => 0,
+				'expanded'        => false,
+				'class'           => '',
+			)
+		);
+
+		$is_current = ( $post->ID === (int) $args['current_post_id'] );
+		$can_trash  = current_user_can( 'delete_post', $post->ID );
+		$title      = get_the_title( $post );
+		$title      = '' !== $title ? wp_strip_all_tags( $title ) : __( 'Untitled note', 'notas' );
+		$date       = $args['date'] ? $args['date'] : get_post_datetime( $post, 'modified' );
+		$bands      = notas_note_list_bands();
+		$format     = $bands[ notas_note_list_band( $date ) ]['format'];
+
+		$classes = array( 'note-list-item' );
+		if ( $is_current ) {
+			$classes[] = 'is-current-post';
+		}
+		if ( $can_trash ) {
+			$classes[] = 'can-trash';
+		}
+		if ( $args['follow_ups'] ) {
+			$classes[] = 'has-follow-ups';
+		}
+		if ( $args['class'] ) {
+			$classes[] = $args['class'];
+		}
+
+		echo '<li class="' . esc_attr( implode( ' ', $classes ) ) . '" data-post-id="' . esc_attr( $post->ID ) . '">';
+
+		if ( $args['follow_ups'] ) {
+			/* translators: %s: note title */
+			$toggle_label = sprintf( __( 'Follow-ups to “%s”', 'notas' ), $title );
+			echo '<button type="button" class="note-list-item__toggle" aria-expanded="' . ( $args['expanded'] ? 'true' : 'false' ) . '" aria-controls="notas-follow-ups-' . esc_attr( $post->ID ) . '" aria-label="' . esc_attr( $toggle_label ) . '">';
+			echo '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9 6.5v11l8-5.5z"/></svg>';
+			echo '</button>';
+		}
+
+		echo '<a class="note-list-item__link" href="' . esc_url( get_permalink( $post ) ) . '"' . ( $is_current ? ' aria-current="page"' : '' ) . '>';
+		echo '<span class="note-list-item__title">' . notas_highlight_term( $title, $args['search_query'] ) . '</span>';
+		echo '<span class="note-list-item__meta">';
+		if ( 'publish' !== $post->post_status ) {
+			echo '<span class="note-list-item__draft">' . esc_html__( 'Draft', 'notas' ) . '</span>';
+		}
+		echo '<time datetime="' . esc_attr( $date ? $date->format( 'c' ) : '' ) . '">' . esc_html( $date ? wp_date( $format, $date->getTimestamp() ) : '' ) . '</time>';
+		if ( $args['follow_ups'] ) {
+			/* translators: %s: number of follow-ups */
+			echo '<span class="note-list-item__count">' . esc_html( sprintf( _n( '%s follow-up', '%s follow-ups', $args['follow_ups'], 'notas' ), number_format_i18n( $args['follow_ups'] ) ) ) . '</span>';
+		} else {
+			echo esc_html( wp_trim_words( get_the_excerpt( $post ), 14, '…' ) );
+		}
+		echo '</span>';
+		echo '</a>';
+
+		if ( $can_trash ) {
+			/* translators: %s: note title */
+			$trash_label = sprintf( __( 'Move “%s” to Trash', 'notas' ), $title );
+			echo '<button type="button" class="note-list-item__trash" aria-label="' . esc_attr( $trash_label ) . '" title="' . esc_attr__( 'Move to Trash', 'notas' ) . '">';
+			echo '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg>';
+			echo '</button>';
+		}
+
+		echo '</li>';
+	}
+endif;
+
+// "No notes" in place of the list
+if ( ! function_exists( 'notas_note_list_empty' ) ) :
+	function notas_note_list_empty( $search_query ) {
+		echo '<p class="notas-list-empty">';
+		if ( '' !== $search_query ) {
+			/* translators: %s: search term */
+			printf( esc_html__( 'No notes match “%s”.', 'notas' ), esc_html( $search_query ) );
+		} else {
+			esc_html_e( 'No notes yet.', 'notas' );
+		}
+		echo '</p>';
+	}
+endif;
+
+// The query for the notes a visitor may see in the list
+if ( ! function_exists( 'notas_note_list_query_args' ) ) :
+	function notas_note_list_query_args( $search_query = '' ) {
+		$args = array(
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'orderby'     => array(
+				'modified' => 'DESC',
+				'ID'       => 'DESC',
 			),
 		);
 
-		foreach ( $posts as $post ) {
-			$modified  = get_post_datetime( $post, 'modified' );
-			$diff_days = $modified ? (int) $today->diff( $modified->setTime( 0, 0 ) )->days : PHP_INT_MAX;
-
-			if ( 0 === $diff_days ) {
-				$groups['today']['posts'][] = $post;
-			} elseif ( 1 === $diff_days ) {
-				$groups['yesterday']['posts'][] = $post;
-			} elseif ( $diff_days <= 7 ) {
-				$groups['previous_7_days']['posts'][] = $post;
-			} elseif ( $diff_days <= 30 ) {
-				$groups['previous_30_days']['posts'][] = $post;
-			} else {
-				$groups['older']['posts'][] = $post;
-			}
+		// Add search query if provided
+		if ( '' !== $search_query ) {
+			$args['s'] = $search_query;
 		}
 
-		// Generate HTML. Styling lives in assets/css/custom.css.
+		// Writers also see their drafts (editors see everyone's), marked "Draft"
+		if ( current_user_can( 'edit_posts' ) ) {
+			$args['post_status']      = array( 'publish', 'draft', 'pending' );
+			$args['suppress_filters'] = false;
+		}
+
+		return $args;
+	}
+endif;
+
+// Run get_posts() with the note list's draft scope
+if ( ! function_exists( 'notas_note_list_get_posts' ) ) :
+	function notas_note_list_get_posts( $args ) {
+		$with_drafts = current_user_can( 'edit_posts' );
+		if ( $with_drafts ) {
+			add_filter( 'posts_where', 'notas_note_list_draft_scope' );
+		}
+		$posts = get_posts( $args );
+		if ( $with_drafts ) {
+			remove_filter( 'posts_where', 'notas_note_list_draft_scope' );
+		}
+		return $posts;
+	}
+endif;
+
+// Build one page of the date-grouped note list
+if ( ! function_exists( 'notas_get_note_list' ) ) :
+	function notas_get_note_list( $search_query = '', $current_post_id = 0, $offset = 0, $per_page = 30 ) {
+		$args = notas_note_list_query_args( $search_query );
+
+		// Get total count for pagination
+		$total_posts = count( notas_note_list_get_posts( array_merge( $args, array( 'posts_per_page' => -1, 'fields' => 'ids' ) ) ) );
+
+		$posts = notas_note_list_get_posts( array_merge( $args, array( 'posts_per_page' => $per_page, 'offset' => $offset ) ) );
+
+		$groups = array_fill_keys( array_keys( notas_note_list_bands() ), array() );
+		foreach ( $posts as $post ) {
+			$groups[ notas_note_list_band( get_post_datetime( $post, 'modified' ) ) ][] = $post;
+		}
+
 		ob_start();
 
 		if ( empty( $posts ) ) {
-			echo '<p class="notas-list-empty">';
-			if ( '' !== $search_query ) {
-				/* translators: %s: search term */
-				printf( esc_html__( 'No notes match “%s”.', 'notas' ), esc_html( $search_query ) );
-			} else {
-				esc_html_e( 'No notes yet.', 'notas' );
-			}
-			echo '</p>';
+			notas_note_list_empty( $search_query );
 		} else {
-			foreach ( $groups as $group ) {
-				if ( empty( $group['posts'] ) ) {
+			foreach ( notas_note_list_bands() as $band => $info ) {
+				if ( empty( $groups[ $band ] ) ) {
 					continue;
 				}
 
 				echo '<section class="notas-group">';
-				echo '<h2 class="notas-group__label">' . esc_html( $group['label'] ) . '</h2>';
+				echo '<h2 class="notas-group__label">' . esc_html( $info['label'] ) . '</h2>';
 				echo '<ul class="notas-group__list">';
-
-				foreach ( $group['posts'] as $post ) {
-					$is_current = ( $post->ID === $current_post_id );
-					$can_trash  = current_user_can( 'delete_post', $post->ID );
-					$title      = get_the_title( $post );
-					$title      = '' !== $title ? $title : __( 'Untitled note', 'notas' );
-
-					echo '<li class="note-list-item' . ( $is_current ? ' is-current-post' : '' ) . ( $can_trash ? ' can-trash' : '' ) . '" data-post-id="' . esc_attr( $post->ID ) . '">';
-					echo '<a class="note-list-item__link" href="' . esc_url( get_permalink( $post ) ) . '"' . ( $is_current ? ' aria-current="page"' : '' ) . '>';
-					echo '<span class="note-list-item__title">' . notas_highlight_term( wp_strip_all_tags( $title ), $search_query ) . '</span>';
-					echo '<span class="note-list-item__meta">';
-					if ( 'publish' !== $post->post_status ) {
-						echo '<span class="note-list-item__draft">' . esc_html__( 'Draft', 'notas' ) . '</span>';
-					}
-					echo '<time datetime="' . esc_attr( get_post_modified_time( 'c', false, $post ) ) . '">' . esc_html( get_post_modified_time( $group['format'], false, $post, true ) ) . '</time>';
-					echo esc_html( wp_trim_words( get_the_excerpt( $post ), 14, '…' ) );
-					echo '</span>';
-					echo '</a>';
-					if ( $can_trash ) {
-						/* translators: %s: note title */
-						$trash_label = sprintf( __( 'Move “%s” to Trash', 'notas' ), wp_strip_all_tags( $title ) );
-						echo '<button type="button" class="note-list-item__trash" aria-label="' . esc_attr( $trash_label ) . '" title="' . esc_attr__( 'Move to Trash', 'notas' ) . '">';
-						echo '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg>';
-						echo '</button>';
-					}
-					echo '</li>';
+				foreach ( $groups[ $band ] as $post ) {
+					notas_render_note_list_item(
+						$post,
+						array(
+							'current_post_id' => $current_post_id,
+							'search_query'    => $search_query,
+						)
+					);
 				}
-
 				echo '</ul>';
 				echo '</section>';
 			}
@@ -287,6 +383,114 @@ if ( ! function_exists( 'notas_get_note_list' ) ) :
 			'total'    => $total_posts,
 			'loaded'   => $offset + count( $posts ),
 			'has_more' => ( $offset + count( $posts ) ) < $total_posts,
+		);
+	}
+endif;
+
+/**
+ * One page of the note list grouped by follow-ups (see inc/follow-ups.php):
+ * notes that aren't follow-ups, each with its follow-ups tucked under it.
+ * A group sits where its most recent edit would put it, parent or follow-up.
+ * $offset and $per_page count groups.
+ */
+if ( ! function_exists( 'notas_get_grouped_note_list' ) ) :
+	function notas_get_grouped_note_list( $current_post_id = 0, $offset = 0, $per_page = 30 ) {
+		// Every visible note's parent, newest edit first
+		$parents = notas_note_list_get_posts(
+			array_merge(
+				notas_note_list_query_args(),
+				array(
+					'posts_per_page' => -1,
+					'fields'         => 'id=>parent',
+				)
+			)
+		);
+
+		$roots     = array();
+		$latest    = array();
+		$follow_up = array();
+		foreach ( $parents as $id => $parent ) {
+			// A follow-up joins its parent's group when the parent is listed too
+			$root = ( $parent && isset( $parents[ $parent ] ) && 0 === $parents[ $parent ] ) ? $parent : $id;
+			if ( ! isset( $follow_up[ $root ] ) ) {
+				$roots[]            = $root;
+				$latest[ $root ]    = $id;
+				$follow_up[ $root ] = array();
+			}
+			if ( $root !== $id ) {
+				$follow_up[ $root ][] = $id;
+			}
+		}
+
+		$page = array_slice( $roots, $offset, $per_page );
+		$ids  = array();
+		foreach ( $page as $root ) {
+			$ids = array_merge( $ids, array( $root, $latest[ $root ] ), $follow_up[ $root ] );
+		}
+		_prime_post_caches( array_unique( $ids ) );
+
+		$groups = array_fill_keys( array_keys( notas_note_list_bands() ), array() );
+		foreach ( $page as $root ) {
+			$date                                          = get_post_datetime( $latest[ $root ], 'modified' );
+			$groups[ notas_note_list_band( $date ) ][ $root ] = $date;
+		}
+
+		ob_start();
+
+		if ( empty( $page ) ) {
+			notas_note_list_empty( '' );
+		} else {
+			foreach ( notas_note_list_bands() as $band => $info ) {
+				if ( empty( $groups[ $band ] ) ) {
+					continue;
+				}
+
+				echo '<section class="notas-group">';
+				echo '<h2 class="notas-group__label">' . esc_html( $info['label'] ) . '</h2>';
+				echo '<ul class="notas-group__list">';
+				foreach ( $groups[ $band ] as $root => $date ) {
+					$children = $follow_up[ $root ];
+					// Open the group that holds the note in the reader
+					$expanded = in_array( (int) $current_post_id, $children, true );
+
+					notas_render_note_list_item(
+						get_post( $root ),
+						array(
+							'current_post_id' => $current_post_id,
+							'date'            => $date,
+							'follow_ups'      => count( $children ),
+							'expanded'        => $expanded,
+						)
+					);
+
+					if ( $children ) {
+						echo '<li class="notas-follow-ups" id="notas-follow-ups-' . esc_attr( $root ) . '"' . ( $expanded ? '' : ' hidden' ) . '>';
+						echo '<ul class="notas-follow-ups__list">';
+						foreach ( $children as $child ) {
+							notas_render_note_list_item(
+								get_post( $child ),
+								array(
+									'current_post_id' => $current_post_id,
+									'class'           => 'is-follow-up',
+								)
+							);
+						}
+						echo '</ul>';
+						echo '</li>';
+					}
+				}
+				echo '</ul>';
+				echo '</section>';
+			}
+		}
+
+		$html = ob_get_clean();
+
+		return array(
+			'html'     => $html,
+			'total'    => count( $roots ),
+			'loaded'   => $offset + count( $page ),
+			'has_more' => ( $offset + count( $page ) ) < count( $roots ),
 		);
 	}
 endif;
@@ -312,6 +516,11 @@ if ( ! function_exists( 'notas_search_posts_ajax' ) ) :
 		$current_post_id = isset( $_POST['current_post_id'] ) ? intval( $_POST['current_post_id'] ) : 0;
 		$offset          = isset( $_POST['offset'] ) ? max( 0, intval( $_POST['offset'] ) ) : 0;
 		$per_page        = isset( $_POST['per_page'] ) ? min( 50, max( 1, intval( $_POST['per_page'] ) ) ) : 30;
+
+		// Grouped by follow-ups, unless searching
+		if ( ! empty( $_POST['grouped'] ) && '' === $search_query ) {
+			wp_send_json_success( notas_get_grouped_note_list( $current_post_id, $offset, $per_page ) );
+		}
 
 		wp_send_json_success( notas_get_note_list( $search_query, $current_post_id, $offset, $per_page ) );
 	}
@@ -450,7 +659,25 @@ if ( ! function_exists( 'notas_render_note_list_block' ) ) :
 			return $block_content;
 		}
 
-		$list = notas_get_note_list( '', notas_current_note_id(), 0, 30 );
+		$current = notas_current_note_id();
+		$list    = notas_get_note_list( '', $current, 0, 30 );
+		$html    = $list['html'];
+
+		// With follow-ups on the site, both views are on the page and the head
+		// script's class picks one (see inc/follow-ups.php), so the list never
+		// changes after it shows. search.js keeps the chosen one.
+		if ( notas_site_has_follow_ups() ) {
+			$grouped = notas_get_grouped_note_list( $current, 0, 30 );
+			$html    = sprintf(
+				'<div class="notas-list-view" data-view="flat" data-loaded="%1$s" data-has-more="%2$s">%3$s</div><div class="notas-list-view" data-view="grouped" data-loaded="%4$s" data-has-more="%5$s">%6$s</div>',
+				esc_attr( $list['loaded'] ),
+				$list['has_more'] ? 'true' : 'false',
+				$list['html'],
+				esc_attr( $grouped['loaded'] ),
+				$grouped['has_more'] ? 'true' : 'false',
+				$grouped['html']
+			);
+		}
 
 		$processor = new WP_HTML_Tag_Processor( $block_content );
 		if ( $processor->next_tag() ) {
@@ -464,45 +691,7 @@ if ( ! function_exists( 'notas_render_note_list_block' ) ) :
 		if ( false === $close ) {
 			return $block_content;
 		}
-		return substr( $block_content, 0, $close ) . $list['html'] . substr( $block_content, $close );
+		return substr( $block_content, 0, $close ) . $html . substr( $block_content, $close );
 	}
 endif;
 add_filter( 'render_block_core/group', 'notas_render_note_list_block', 10, 2 );
-
-/**
- * Parent Post Meta Field
- *
- * Registers a post meta field that allows associating a parent post.
- */
-if ( ! function_exists( 'notas_register_parent_post_meta' ) ) :
-	function notas_register_parent_post_meta() {
-		register_post_meta(
-			'post',
-			'_notas_parent_post',
-			array(
-				'show_in_rest'  => true,
-				'single'        => true,
-				'type'          => 'integer',
-				'default'       => 0,
-				'auth_callback' => function () {
-					return current_user_can( 'edit_posts' );
-				},
-			)
-		);
-	}
-endif;
-add_action( 'init', 'notas_register_parent_post_meta' );
-
-// Enqueue the editor sidebar plugin for parent post selection
-if ( ! function_exists( 'notas_enqueue_editor_assets' ) ) :
-	function notas_enqueue_editor_assets() {
-		wp_enqueue_script(
-			'notas-parent-post-plugin',
-			get_template_directory_uri() . '/assets/js/parent-post-plugin.js',
-			array( 'wp-plugins', 'wp-edit-post', 'wp-components', 'wp-data', 'wp-element', 'wp-compose', 'wp-api-fetch' ),
-			wp_get_theme()->get( 'Version' ),
-			true
-		);
-	}
-endif;
-add_action( 'enqueue_block_editor_assets', 'notas_enqueue_editor_assets' );

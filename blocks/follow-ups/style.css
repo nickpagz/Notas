@@ -1,0 +1,95 @@
+/* Follow-ups: a quiet line under the note's title */
+
+.wp-block-notas-follow-ups {
+	color: var(--wp--preset--color--secondary, #6e6e73);
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	line-height: 1.5;
+}
+
+.wp-block-notas-follow-ups.is-follow-up {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+.wp-block-notas-follow-ups__icon {
+	flex: none;
+	margin-top: 2px;
+}
+
+.wp-block-notas-follow-ups__link {
+	color: var(--wp--preset--color--contrast, #1d1d1f);
+	font-weight: 500;
+	text-decoration: none;
+}
+
+a.wp-block-notas-follow-ups__link:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* On a note with follow-ups: a disclosure, closed until opened */
+.wp-block-notas-follow-ups summary {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	border-radius: 6px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.wp-block-notas-follow-ups summary::-webkit-details-marker {
+	display: none;
+}
+
+.wp-block-notas-follow-ups summary:hover {
+	color: var(--wp--preset--color--contrast, #1d1d1f);
+}
+
+.wp-block-notas-follow-ups summary:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent, #9a6700);
+	outline-offset: 2px;
+}
+
+.wp-block-notas-follow-ups__chevron {
+	transition: transform 0.15s ease;
+}
+
+.wp-block-notas-follow-ups[open] .wp-block-notas-follow-ups__chevron {
+	transform: rotate(90deg);
+}
+
+.wp-block-notas-follow-ups__list {
+	max-width: 30rem;
+	margin: 8px 0 0;
+	padding: 0 0 0 20px;
+	border-left: 1px solid var(--wp--preset--color--border, #e5e5e5);
+	list-style: none;
+}
+
+.wp-block-notas-follow-ups__list li {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 3px 0;
+}
+
+.wp-block-notas-follow-ups__list .wp-block-notas-follow-ups__link {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wp-block-notas-follow-ups__list time {
+	flex: none;
+	font-size: var(--wp--preset--font-size--x-small, 0.75rem);
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wp-block-notas-follow-ups__chevron {
+		transition: none;
+	}
+}

@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) || get_option( 'notas_playground_content' ) ) {
 	return;
 }
 
+global $wpdb;
+
 update_option( 'blogname', 'Notas' );
 update_option( 'blogdescription', 'A notebook on the web' );
 update_option( 'permalink_structure', '/%year%/%monthnum%/%day%/%postname%/' );
@@ -70,7 +72,7 @@ if ( ! function_exists( 'notas_playground_blocks' ) ) :
 	}
 endif;
 
-// Title, how long ago it was last edited (in minutes), and content
+// Title, how long ago it was last edited (in minutes), content, and the note it follows up on
 $minute = 60;
 $day    = DAY_IN_SECONDS / $minute;
 $notes  = array(
@@ -80,7 +82,7 @@ $notes  = array(
 		array(
 			'Notas is a WordPress theme that turns a blog into a notebook: your notes in a list on the left, the one you’re reading on the right. The list is ordered by when each note was last edited, so whatever you’re working on stays at the top.',
 			'## Things to try',
-			'[] Open another note from the list. The page doesn’t reload. | Search your notes with the magnifier at the top. | Switch to dark mode with the moon. | x Tick a box like this one. Ticks are saved. | Press the pencil at the top right to edit this note, or the button beside the site title to start a new one. | Hover over a note in the list and move it to the Trash, then press Undo. | Leave a comment under a note.',
+			'[] Open another note from the list. The page doesn’t reload. | Search your notes with the magnifier at the top. | Switch to dark mode with the moon. | x Tick a box like this one. Ticks are saved. | Press the pencil at the top right to edit this note, or the button beside the site title to start a new one. | Hover over a note in the list and move it to the Trash, then press Undo. | Leave a comment under a note. | Group follow-ups with the button beside the moon, then open a group with its triangle.',
 			'You’re logged in as an administrator in this demo. Everything you do stays in your browser and disappears when you close the tab.',
 		),
 	),
@@ -90,6 +92,23 @@ $notes  = array(
 		array(
 			'[] x Oat milk | x Lemons | Sourdough flour | Tinned tomatoes | Basil | Parmesan | Coffee beans',
 		),
+	),
+	array(
+		'Sourdough, attempt five',
+		$day + 2 * 60,
+		array(
+			'Less water (72%) and a deeper score. The ear finally opened up properly.',
+			'Next: try a little rye in the starter.',
+		),
+		'Sourdough, attempt four',
+	),
+	array(
+		'Garden: first tomatoes',
+		4 * $day,
+		array(
+			'The first three tomatoes are in. The basil next to them is doing even better.',
+		),
+		'Garden plan',
 	),
 	array(
 		'Slow mornings',
@@ -198,6 +217,14 @@ foreach ( $notes as $note ) {
 			'post_date_gmt' => $date_gmt,
 		)
 	);
+}
+
+// Follow-ups, once their notes exist. Straight to the table, so the notes keep their dates.
+foreach ( $notes as $note ) {
+	if ( ! empty( $note[3] ) ) {
+		$wpdb->update( $wpdb->posts, array( 'post_parent' => $note_ids[ $note[3] ] ), array( 'ID' => $note_ids[ $note[0] ] ) );
+		clean_post_cache( $note_ids[ $note[0] ] );
+	}
 }
 
 // A few comments; true at the end makes it the author's reply to the one before.

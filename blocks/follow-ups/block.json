@@ -1,0 +1,31 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "notas/follow-ups",
+	"title": "Follow-ups",
+	"version": "1.0.0",
+	"category": "theme",
+	"icon": "networking",
+	"description": "On a follow-up, links to the note it follows up on. On a note with follow-ups, lists them. Shows nothing on other notes.",
+	"keywords": [
+		"follow-up",
+		"parent",
+		"child",
+		"related",
+		"series"
+	],
+	"textdomain": "notas",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style.css",
+	"render": "file:./render.php"
+}

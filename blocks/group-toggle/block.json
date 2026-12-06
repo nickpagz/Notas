@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "notas/group-toggle",
+	"title": "Group Follow-ups Toggle",
+	"version": "1.0.0",
+	"category": "theme",
+	"icon": "list-view",
+	"description": "Lets visitors group the note list by follow-ups. Their choice is remembered in their browser. Shows only once a note follows up on another.",
+	"keywords": [
+		"follow-up",
+		"group",
+		"list",
+		"parent"
+	],
+	"textdomain": "notas",
+	"supports": {
+		"html": false,
+		"spacing": {
+			"margin": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css",
+	"render": "file:./render.php"
+}

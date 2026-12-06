@@ -25,7 +25,7 @@
 
 	const { createElement: el, createRoot, createPortal, useState, useEffect, useRef, useCallback, Fragment } = wp.element;
 	const { BlockEditorProvider, BlockList, BlockTools, WritingFlow, ObserveTyping, BlockInspector, BlockEditorKeyboardShortcuts } = wp.blockEditor;
-	const { SlotFillProvider, Popover, Button } = wp.components;
+	const { SlotFillProvider, Popover, Button, PanelBody } = wp.components;
 	const { parse, serialize } = wp.blocks;
 	const { __ } = wp.i18n;
 
@@ -115,6 +115,12 @@
 		const saving = useRef(Promise.resolve());
 		const history = useRef({ stack: [], index: -1, applying: false });
 
+		// The note this one follows up on (see inc/follow-ups.php), saved with the note
+		const [parent, setParent] = useState(0);
+		const [hasFollowUps, setHasFollowUps] = useState(false);
+		const parentRef = useRef(0);
+		const parentChanged = useRef(false);
+
 		const collection = '/wp/v2/' + note.base;
 
 		/* Saving */
@@ -147,23 +153,32 @@
 					setStatus('saving');
 					const wasDirtyNew = dirty.current;
 					dirty.current = false;
+					const createData = {
+						title: title || '',
+						content: serialize(blocksRef.current),
+						status: publish ? 'publish' : 'draft'
+					};
+					if (parentRef.current) {
+						createData.notas_parent = parentRef.current;
+					}
+					const parentWasChanged = parentChanged.current;
+					parentChanged.current = false;
 					try {
 						const created = await wp.apiFetch({
 							path: collection,
 							method: 'POST',
-							data: {
-								title: title || '',
-								content: serialize(blocksRef.current),
-								status: publish ? 'publish' : 'draft'
-							}
+							data: createData
 						});
 						postId.current = created.id;
+						parentRef.current = created.notas_parent || 0;
+						setParent(parentRef.current);
 						postLink.current = created.link;
 						lastModified.current = created.modified_gmt;
 						setPostStatus(created.status);
 						setStatus(dirty.current ? 'unsaved' : 'saved');
 					} catch (error) {
 						dirty.current = dirty.current || wasDirtyNew;
+						parentChanged.current = parentChanged.current || parentWasChanged;
 						setStatus('error');
 						throw error;
 					}
@@ -190,9 +205,14 @@
 				if (publish) {
 					data.status = 'publish';
 				}
+				const parentWasChanged = parentChanged.current;
+				if (parentWasChanged) {
+					data.notas_parent = parentRef.current;
+				}
 
 				const wasDirty = dirty.current;
 				dirty.current = false;
+				parentChanged.current = false;
 
 				try {
 					const result = await wp.apiFetch({
@@ -203,10 +223,16 @@
 					lastModified.current = result.modified_gmt;
 					postLink.current = result.link;
 					setPostStatus(result.status);
+					// Choosing a follow-up links to its parent, so show what was stored
+					if (parentWasChanged && !parentChanged.current) {
+						parentRef.current = result.notas_parent || 0;
+						setParent(parentRef.current);
+					}
 					conflict.current = false;
 					setStatus(dirty.current ? 'unsaved' : 'saved');
 				} catch (error) {
 					dirty.current = dirty.current || wasDirty;
+					parentChanged.current = parentChanged.current || parentWasChanged;
 					setStatus('error');
 					throw error;
 				}
@@ -288,6 +314,9 @@
 						return;
 					}
 					const parsed = note.id ? parse(post.content.raw) : [wp.blocks.createBlock('core/paragraph')];
+					parentRef.current = post.notas_parent || 0;
+					setParent(parentRef.current);
+					setHasFollowUps(Boolean(post.notas_has_follow_ups));
 					lastModified.current = post.modified_gmt;
 					postLink.current = post.link;
 					setPostStatus(post.status);
@@ -433,7 +462,26 @@
 				),
 				host
 			),
-			inspectorHost ? createPortal(el(BlockInspector), inspectorHost) : null,
+			inspectorHost ? createPortal(
+				el(Fragment, null,
+					note.base === 'posts' && window.notasFollowUpPicker ?
+						el(PanelBody, { title: __('Follow-up to', 'notas'), className: 'notas-inspector__follow-up' },
+							el(window.notasFollowUpPicker.FollowUpPicker, {
+								postId: postId.current || 0,
+								value: parent,
+								hasFollowUps,
+								onChange: id => {
+									parentRef.current = id;
+									parentChanged.current = true;
+									setParent(id);
+									markDirty();
+								}
+							})
+						) : null,
+					el(BlockInspector)
+				),
+				inspectorHost
+			) : null,
 			el(Popover.Slot)
 		);
 	}
@@ -622,7 +670,7 @@
 					key: 'settings',
 					className: 'notas-edit-bar__button',
 					icon: settingsIcon,
-					label: inspectorOpen ? __('Hide block settings', 'notas') : __('Show block settings', 'notas'),
+					label: inspectorOpen ? __('Hide settings', 'notas') : __('Show settings', 'notas'),
 					isPressed: inspectorOpen,
 					onClick: () => setInspectorOpen(open => !open),
 					showTooltip: true
@@ -638,7 +686,7 @@
 			el('div', {
 				className: 'notas-inspector' + (inspectorOpen ? ' is-open' : ''),
 				ref: setInspectorHost,
-				'aria-label': __('Block settings', 'notas'),
+				'aria-label': __('Settings', 'notas'),
 				role: 'region',
 				hidden: !inspectorOpen
 			}),

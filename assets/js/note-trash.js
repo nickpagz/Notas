@@ -33,9 +33,11 @@
 		return link ? link.href : '/';
 	}
 
-	// The note to open instead: the one below, or above when it was the last
+	// The note to open instead: the one below, or above when it was the last.
+	// Follow-ups tucked away in the grouped list are skipped.
 	function neighbour(item) {
-		const items = Array.from(list.querySelectorAll('.note-list-item'));
+		const items = Array.from(list.querySelectorAll('.note-list-item'))
+			.filter(row => row === item || !row.closest('.notas-follow-ups[hidden]'));
 		const index = items.indexOf(item);
 		return items[index + 1] || items[index - 1] || null;
 	}
