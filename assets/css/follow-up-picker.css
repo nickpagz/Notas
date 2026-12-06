@@ -1,0 +1,50 @@
+/* "Follow-up to" picker (assets/js/follow-up-picker.js), in wp-admin's editor and the front-end editor */
+
+.notas-follow-up-picker {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.notas-follow-up-picker__help {
+	margin: 0;
+	color: #757575;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.notas-follow-up-picker__current {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	justify-content: space-between;
+	font-weight: 500;
+}
+
+.notas-follow-up-picker__current > span {
+	overflow-wrap: anywhere;
+}
+
+.notas-follow-up-picker__results {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.notas-follow-up-picker__results .components-button.components-button {
+	display: block;
+	width: 100%;
+	height: auto;
+	min-height: 32px;
+	padding: 6px 8px;
+	text-align: left;
+	white-space: normal;
+}
+
+.notas-follow-up-picker__note {
+	display: block;
+	margin-top: 2px;
+	color: #757575;
+	font-size: 12px;
+	font-weight: 400;
+}

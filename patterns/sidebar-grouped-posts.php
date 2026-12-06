@@ -23,6 +23,8 @@
 
 		<!-- wp:notas/color-scheme-toggle /-->
 
+		<!-- wp:notas/group-toggle /-->
+
 		<!-- wp:search {"label":"Search notes","showLabel":false,"placeholder":"Search","buttonText":"Search","buttonPosition":"button-inside","buttonUseIcon":true,"className":"notas-search"} /-->
 	</div>
 	<!-- /wp:group -->

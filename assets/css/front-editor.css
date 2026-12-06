@@ -184,7 +184,8 @@
 .notas-is-new .notas-reader .notas-published,
 .notas-is-new .notas-reader .notas-tags,
 .notas-is-new .notas-reader .notas-adjacent,
-.notas-is-new .notas-reader .notas-comments {
+.notas-is-new .notas-reader .notas-comments,
+.notas-is-new .notas-reader .wp-block-notas-follow-ups {
 	display: none;
 }
 

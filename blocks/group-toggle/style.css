@@ -1,0 +1,37 @@
+/* Group Follow-ups Toggle: an icon button that matches the sidebar's other buttons */
+
+.wp-block-notas-group-toggle__button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 34px;
+	height: 34px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary, #6e6e73);
+	cursor: pointer;
+}
+
+.wp-block-notas-group-toggle__button:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast, #1d1d1f) 6%, transparent);
+	color: var(--wp--preset--color--contrast, #1d1d1f);
+}
+
+.wp-block-notas-group-toggle__button[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast, #1d1d1f) 9%, transparent);
+	color: var(--wp--preset--color--contrast, #1d1d1f);
+}
+
+.wp-block-notas-group-toggle__button:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent, #9a6700);
+	outline-offset: 0;
+}
+
+/* Without JavaScript the button can't do anything, so it isn't shown */
+html:not([data-notas-scheme-default]) body:not(.editor-styles-wrapper) .wp-block-notas-group-toggle {
+	display: none;
+}

@@ -14,6 +14,10 @@
 	let isLoading = false;
 	let hasMore = true;
 	let requestId = 0;
+	// Grouped by follow-ups (see inc/follow-ups.php); searches are never grouped
+	let grouped = false;
+	let canGroup = false;
+	const expandedGroups = new Set();
 
 	// The core Search block in the sidebar part; its form still works without JS.
 	const searchInput = document.querySelector('.notas-search input[type="search"]');
@@ -120,7 +124,8 @@
 			const newLabel = firstNew.querySelector('.notas-group__label');
 			if (lastLabel && newLabel && lastLabel.textContent === newLabel.textContent) {
 				const list = lastGroup.querySelector('.notas-group__list');
-				firstNew.querySelectorAll('.note-list-item').forEach(item => list.appendChild(item));
+				// Rows, and in the grouped list each group's follow-ups
+				firstNew.querySelectorAll('.notas-group__list > li').forEach(item => list.appendChild(item));
 				firstNew.remove();
 			}
 		}
@@ -154,6 +159,9 @@
 		formData.append('current_post_id', getCurrentPostId());
 		formData.append('offset', currentOffset);
 		formData.append('per_page', 30);
+		if (isGroupedView()) {
+			formData.append('grouped', '1');
+		}
 
 		fetch(window.notasSearch.ajaxUrl, {
 			method: 'POST',
@@ -172,7 +180,9 @@
 					appendGroups(data.data.html);
 				} else {
 					postsContainer.innerHTML = data.data.html;
+					postsContainer.classList.toggle('is-grouped', isGroupedView());
 				}
+				restoreExpanded();
 
 				currentOffset = data.data.loaded;
 				hasMore = data.data.has_more;
@@ -227,6 +237,51 @@
 		observer.observe(sentinel);
 	}
 
+	/* ---------- Grouped by follow-ups ---------- */
+
+	function isGroupedView() {
+		return grouped && currentQuery === '';
+	}
+
+	// Show or hide a parent's follow-ups
+	function setExpanded(parentId, open) {
+		const followUps = document.getElementById('notas-follow-ups-' + parentId);
+		const toggle = postsContainer.querySelector('.note-list-item[data-post-id="' + parentId + '"] > .note-list-item__toggle');
+		if (!followUps || !toggle) {
+			return;
+		}
+		followUps.hidden = !open;
+		toggle.setAttribute('aria-expanded', String(open));
+		if (open) {
+			expandedGroups.add(String(parentId));
+		} else {
+			expandedGroups.delete(String(parentId));
+		}
+	}
+
+	// Open the groups the visitor had open, and the one holding the open note
+	function restoreExpanded() {
+		expandedGroups.forEach(id => setExpanded(id, true));
+		revealCurrent();
+	}
+
+	function revealCurrent() {
+		const current = postsContainer.querySelector('.notas-follow-ups .note-list-item.is-current-post');
+		const followUps = current && current.closest('.notas-follow-ups');
+		if (followUps && followUps.hidden) {
+			setExpanded(followUps.id.replace('notas-follow-ups-', ''), true);
+		}
+	}
+
+	postsContainer.addEventListener('click', function(e) {
+		const toggle = e.target.closest('.note-list-item__toggle');
+		if (!toggle) {
+			return;
+		}
+		const item = toggle.closest('.note-list-item');
+		setExpanded(item.dataset.postId, toggle.getAttribute('aria-expanded') !== 'true');
+	});
+
 	/**
 	 * Get current post ID from body class
 	 */
@@ -235,8 +290,20 @@
 		return match ? match[1] : 0;
 	}
 
-	// The first page is rendered on the server; only fetch if it wasn't
-	if (postsContainer.dataset.loaded) {
+	// The first page is rendered on the server; only fetch if it wasn't.
+	// With follow-ups on the site it's there twice, flat and grouped, and the
+	// head script's class says which one shows; keep that one.
+	const views = postsContainer.querySelectorAll(':scope > .notas-list-view');
+	if (views.length) {
+		canGroup = true;
+		grouped = document.documentElement.classList.contains('notas-list-grouped');
+		const view = postsContainer.querySelector(':scope > .notas-list-view[data-view="' + (grouped ? 'grouped' : 'flat') + '"]');
+		currentOffset = parseInt(view.dataset.loaded, 10) || 0;
+		hasMore = view.dataset.hasMore === 'true';
+		postsContainer.replaceChildren(...view.childNodes);
+		postsContainer.classList.toggle('is-grouped', grouped);
+		restoreExpanded();
+	} else if (postsContainer.dataset.loaded) {
 		currentOffset = parseInt(postsContainer.dataset.loaded, 10) || 0;
 		hasMore = postsContainer.dataset.hasMore === 'true';
 	} else {
@@ -248,9 +315,26 @@
 	// Lets the front-end editor refresh the list after a note changes
 	window.notasNoteList = {
 		refresh: () => resetAndSearch(currentQuery),
-		// A row was taken out (moved to the Trash), so the next page starts one earlier
+		// A row was taken out (moved to the Trash), so the next page starts one earlier.
+		// Grouped, its follow-ups may need to move, so redraw.
 		removed: () => {
+			if (isGroupedView()) {
+				resetAndSearch(currentQuery);
+				return;
+			}
 			currentOffset = Math.max(0, currentOffset - 1);
-		}
+		},
+		// The Group Follow-ups Toggle block
+		setGrouped: value => {
+			if (!canGroup || grouped === value) {
+				return;
+			}
+			grouped = value;
+			if (currentQuery === '') {
+				resetAndSearch('');
+			}
+		},
+		// After AJAX navigation, open the group holding the note now in the reader
+		revealCurrent
 	};
 })();

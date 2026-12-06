@@ -532,6 +532,102 @@ html .notas-menu .wp-block-navigation__responsive-container.is-menu-open .wp-blo
 	transition: opacity 0.15s ease;
 }
 
+/* The list grouped by follow-ups (see inc/follow-ups.php). Until search.js
+   keeps one, both views are on the page and the head script's class picks. */
+.notas-list-view[data-view="grouped"],
+.notas-list-grouped .notas-list-view[data-view="flat"] {
+	display: none;
+}
+
+.notas-list-grouped .notas-list-view[data-view="grouped"] {
+	display: block;
+}
+
+/* Room on the left for the disclosure triangles, so titles line up */
+:is(.notas-note-list.is-grouped, .notas-list-view[data-view="grouped"]) .note-list-item > a {
+	padding-left: 30px;
+}
+
+:is(.notas-note-list.is-grouped, .notas-list-view[data-view="grouped"]) .note-list-item.is-follow-up > a {
+	padding-left: 46px;
+}
+
+.note-list-item__toggle {
+	position: absolute;
+	z-index: 1;
+	top: 8px;
+	left: 3px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--wp--preset--color--secondary);
+	cursor: pointer;
+}
+
+.note-list-item__toggle svg {
+	transition: transform 0.15s ease;
+}
+
+.note-list-item__toggle[aria-expanded="true"] svg {
+	transform: rotate(90deg);
+}
+
+.note-list-item__toggle:hover {
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 9%, transparent);
+	color: var(--wp--preset--color--contrast);
+}
+
+.note-list-item__toggle:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: -2px;
+}
+
+.note-list-item.is-current-post .note-list-item__toggle {
+	color: color-mix(in srgb, var(--wp--preset--color--contrast) 72%, var(--wp--preset--color--highlight));
+}
+
+.notas-follow-ups__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.note-list-item.is-follow-up .note-list-item__title {
+	font-weight: 500;
+}
+
+/* The hairline continues past a group's follow-ups, indented within them */
+.notas-follow-ups + .note-list-item::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 8px;
+	left: 8px;
+	border-top: 1px solid var(--wp--preset--color--border);
+}
+
+.notas-follow-ups + .note-list-item.is-current-post::before {
+	display: none;
+}
+
+.note-list-item.is-follow-up + .note-list-item.is-follow-up::before {
+	left: 46px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.note-list-item__toggle svg {
+		transition: none;
+	}
+
+}
+
 /* "Moved to the Trash" with Undo, at the foot of the sidebar */
 .notas-toast {
 	position: fixed;

@@ -57,7 +57,7 @@ if ( ! function_exists( 'notas_enqueue_front_editor' ) ) :
 		wp_enqueue_style(
 			'notas-front-editor',
 			get_template_directory_uri() . '/assets/css/front-editor.css',
-			array(),
+			array( 'notas-follow-up-picker' ),
 			(string) filemtime( get_theme_file_path( 'assets/css/front-editor.css' ) )
 		);
 
@@ -126,6 +126,7 @@ if ( ! function_exists( 'notas_register_front_editor_script' ) ) :
 				'wp-i18n',
 				'wp-keyboard-shortcuts',
 				'wp-media-utils',
+				'notas-follow-up-picker',
 			),
 			(string) filemtime( get_theme_file_path( 'assets/js/front-editor.js' ) ),
 			true

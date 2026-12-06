@@ -50,6 +50,11 @@
 				}
 			}
 		});
+
+		// A follow-up in the grouped list: open its group
+		if (window.notasNoteList && window.notasNoteList.revealCurrent) {
+			window.notasNoteList.revealCurrent();
+		}
 	}
 
 	/**
@@ -293,10 +298,10 @@
 	}
 
 	/**
-	 * Previous and Next under the note load in place too
+	 * Previous and Next under the note, and its follow-up links, load in place too
 	 */
 	function handleAdjacentLinkClick(event) {
-		const link = event.target.closest('.notas-adjacent a[href]');
+		const link = event.target.closest('.notas-adjacent a[href], .wp-block-notas-follow-ups a[href]');
 
 		if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
 			return;
